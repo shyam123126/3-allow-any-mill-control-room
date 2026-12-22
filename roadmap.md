@@ -54,10 +54,12 @@ Pending Unloads has an optional Rate / qtl box (carried from New Paddy Intake) w
 
 ## Selling rice and unloading from Silos (22 Dec 2026)
 
-Built: cookers and boilers unload from the Silos tab (completed in Plant); Sales loads rice from final rice silos, rice silos and godown silos with "Loaded from" on every record; Settings has a switch for selling unpolished rice and a list of the kinds Issue to Production may load into.
+Built: cookers and boilers unload from the Silos tab (completed in Plant); Sales loads rice from final rice silos, rice silos and godown silos with "Loaded from" on every record; Settings has a switch for selling unpolished rice, and two lists like Allowed destinations: the places Sales may load from (any silo, down to single units) and the places Issue to Production may load into (every kind, machines included).
 
 - [ ] Try each of these while signed in with real stock — none could be exercised here (no account or stock in this copy).
 - [ ] To sell finished rice from a godown silo, first allow Final rice silos → Godown silos in Settings, then move it there from Silos.
 - [ ] The plain "Godown" used at paddy intake is not a place rice can be moved into or sold from yet.
 - [ ] A load started in Sales is still kept only on the device that started it.
 - [ ] VAPID_KEY_SEED and PUSH_CRON_SECRET still need new values in this copy before alarm notifications work.
+- [ ] Issue to Production into a dryer, cooker or boiler: check once that the load shows in Plant as ready to start after Complete.
+- [ ] Sales cannot load straight from a dryer, cooker or boiler; it must be unloaded into a silo first.

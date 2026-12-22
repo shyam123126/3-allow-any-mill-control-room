@@ -21,7 +21,8 @@ import { useLanguage } from "@/lib/language";
 import { qtl, ton, fmtDate, sentenceCaseProcess } from "@/lib/format";
 import { buildPaddyEntries, getDerivedQty } from "@/lib/inventory";
 import { PLACE_KIND_LABELS } from "@/lib/storage-moves";
-import { useIssueToProductionKinds } from "@/lib/use-issue-to-production-kinds";
+import { isPlacePicked, placePickKinds } from "@/lib/place-picks";
+import { usePlacePick } from "@/lib/use-place-picks";
 import { sortByKey, SortDirection } from "@/lib/table-utils";
 import { DryingPanel } from "@/components/drying-panel";
 import { Plus, Trash2 } from "lucide-react";
@@ -210,7 +211,10 @@ function Production() {
   }, [battis]);
 
   // The kinds of container this screen may load into are picked in Settings.
-  const issueKinds = useIssueToProductionKinds();
+  const issuePick = usePlacePick("issue_to_production");
+  const issueKinds = issuePick.types;
+  // A load already under way stays listed even when its place is later taken off the list.
+  const loadingKinds = placePickKinds("issue_to_production");
   const { data: paddySilos } = useQuery({
     queryKey: ["storage-paddy-silos", issueKinds],
     queryFn: async () => {
@@ -243,7 +247,7 @@ function Production() {
   });
 
   const { data: loadingSilos } = useQuery({
-    queryKey: ["paddy-silo-loading", issueKinds],
+    queryKey: ["paddy-silo-loading", loadingKinds],
     queryFn: async () => {
       try {
         const res = await supabase
@@ -251,7 +255,7 @@ function Production() {
           .select(
             "id, name, type, quantity, capacity, activity_status, loading_started_at, loaded_at, loading_issue_id, loading_qty_qtl, loading_batti_id, loading_process, loading_variety, drying_status, drying_qty, unloading_qty, drying_started_at, drying_completed_at",
           )
-          .in("type", issueKinds)
+          .in("type", loadingKinds)
           .eq("activity_status", "loading")
           .not("loading_issue_id", "is", null)
           .order("loading_started_at", { ascending: false });
@@ -263,7 +267,7 @@ function Production() {
       }
 
       try {
-        const fb = await supabase.from("storage_places").select("id, name, quantity, capacity, type, activity_status, loading_issue_id").in("type", issueKinds).eq("activity_status", "loading").not("loading_issue_id", "is", null).order("name");
+        const fb = await supabase.from("storage_places").select("id, name, quantity, capacity, type, activity_status, loading_issue_id").in("type", loadingKinds).eq("activity_status", "loading").not("loading_issue_id", "is", null).order("name");
         return fb.data ?? [];
       } catch (err) {
         // eslint-disable-next-line no-console
@@ -322,10 +326,11 @@ function Production() {
     return (paddySilos ?? []).filter((s: any) => {
       const idKey = String(s.id ?? "").trim();
       if (!idKey || seen.has(idKey)) return false;
+      if (!isPlacePicked(issuePick, s)) return false;
       seen.add(idKey);
       return true;
     });
-  }, [paddySilos]);
+  }, [paddySilos, issuePick]);
 
   const paddySiloInventoryById = useMemo(() => {
     const results = new Map<string, any[]>();

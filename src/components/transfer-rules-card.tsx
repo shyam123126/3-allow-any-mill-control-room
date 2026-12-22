@@ -144,7 +144,7 @@ function SourceCard({ source, rule, units }: { source: TransferSource; rule: Tra
             {DESTINATION_TYPES.map((type) => (
               <DestinationRow
                 key={type}
-                source={source}
+                sourceKey={source.key}
                 type={type}
                 rule={rule}
                 units={units.filter((unit) => unit.type === type)}
@@ -159,15 +159,15 @@ function SourceCard({ source, rule, units }: { source: TransferSource; rule: Tra
   );
 }
 
-function DestinationRow({
-  source,
+export function DestinationRow({
+  sourceKey,
   type,
   rule,
   units,
   busy,
   onChange,
 }: {
-  source: TransferSource;
+  sourceKey: string;
   type: string;
   rule: TransferRule;
   units: Unit[];
@@ -178,7 +178,7 @@ function DestinationRow({
   const [open, setOpen] = useState(false);
   const on = rule.types.includes(type);
   const label = t(PLACE_TYPE_LABELS[type] ?? type);
-  const switchId = `transfer-${source.key}-${type}`;
+  const switchId = `transfer-${sourceKey}-${type}`;
   const included = units.filter((unit) => !rule.excluded.includes(unit.id)).length;
 
   return (

@@ -20,6 +20,8 @@ import { PLACE_KIND_LABELS, storageEntries } from "@/lib/storage-moves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
 import { useSellUnpolishedRice } from "@/lib/use-rice-sales-settings";
 import { SELLABLE_PLACE_KINDS, allocateSaleLots, saleLotLabel, sellableRiceLots } from "@/lib/rice-sales";
+import { isPlacePicked } from "@/lib/place-picks";
+import { usePlacePick } from "@/lib/use-place-picks";
 import { useRoles, useSession } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/sales")({
@@ -86,8 +88,9 @@ function Sales() {
     },
   });
   const { data: agencies } = useQuery({ queryKey: ["govt-agencies"], queryFn: async () => (await supabaseAny.from("govt_agencies").select("*").order("name")).data ?? [] });
-  // Rice can be loaded from wherever it is kept: final rice silos, rice silos and godown silos.
+  // Rice can be loaded from wherever it is kept; Settings picks which places are offered.
   const allowUnpolished = useSellUnpolishedRice();
+  const salesPick = usePlacePick("sales");
   const riceRecords = useRiceLotRecords(true);
   const { data: ricePlaces, isLoading: finalRiceAvailabilityLoading } = useQuery<any[]>({
     queryKey: ["sales-rice-places"],
@@ -178,6 +181,7 @@ function Sales() {
 
   const finalRiceSiloOptions = useMemo(() => {
     return (ricePlaces ?? [])
+      .filter((place: any) => isPlacePicked(salesPick, place))
       .map((place: any) => ({
         place,
         entries: sellableRiceLots(
@@ -186,7 +190,7 @@ function Sales() {
         ),
       }))
       .filter((option: any) => option.entries.length > 0);
-  }, [ricePlaces, riceRecords, riceMovements, allowUnpolished]);
+  }, [ricePlaces, riceRecords, riceMovements, allowUnpolished, salesPick]);
   const selectedSource = useMemo(
     () => finalRiceSiloOptions.find((option: any) => String(option.place.id) === String(selectedFinalRiceSiloId)) ?? null,
     [finalRiceSiloOptions, selectedFinalRiceSiloId],

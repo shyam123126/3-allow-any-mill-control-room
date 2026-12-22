@@ -1,11 +1,17 @@
-// Selling rice out of storage. Rice can be sold from wherever it is kept: a final rice silo,
-// a rice silo or a godown silo. A lot is "finished" once it has been polished and stays so
+// Selling rice out of storage. Rice can be sold from any silo it is kept in; which silos
+// Sales offers is picked in Settings (`place-picks.ts`). A lot is "finished" once it has been polished and stays so
 // when it moves between silos; whether "unpolished" rice may be sold is a Settings switch.
 
 import type { InventoryEntry } from "./inventory";
 
-/** The kinds of container a sales load can be taken from. */
-export const SELLABLE_PLACE_KINDS = ["final_rice_silo", "rice_silo", "godown_silos"] as const;
+/** The kinds of container a sales load can be taken from; Settings picks which are offered. */
+export const SELLABLE_PLACE_KINDS = [
+  "paddy_silo",
+  "mill_paddy_silo",
+  "godown_silos",
+  "rice_silo",
+  "final_rice_silo",
+] as const;
 
 /** The lots in a container that may be sold, oldest first as given. */
 export function sellableRiceLots(
