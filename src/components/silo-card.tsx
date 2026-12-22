@@ -1,5 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { BatchHistory, BatchProcessDone } from "@/components/batch-history";
+import { MillBatchReportLink } from "@/components/mill-batch-report";
+import { isMillBatchName } from "@/lib/mill-batches";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SiloDisplayGraphic } from "@/components/silo-display-graphic";
@@ -521,7 +523,10 @@ export function SiloCard({
                       (entry.historyBatchId ? <BatchProcessDone batchId={entry.historyBatchId} /> : "—")}
                 </div>
                 <div>{t("Variety")}: {entry.variety || "—"}</div>
-                {entry.historyBatchId ? (
+                {isMillBatchName(entry.sourceLabel) ? (
+                  // A Mill Batch holds several paddy batches: their reports open from a link.
+                  <MillBatchReportLink name={entry.sourceLabel} className="mt-1 text-[11px]" />
+                ) : entry.historyBatchId ? (
                   <BatchHistory
                     batchId={entry.historyBatchId}
                     includeCurrent={entry.historyIncludeCurrent !== false}

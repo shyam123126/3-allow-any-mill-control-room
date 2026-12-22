@@ -70,3 +70,10 @@ Built: cookers and boilers unload from the Silos tab (completed in Plant); Sales
 - [ ] VAPID_KEY_SEED and PUSH_CRON_SECRET still need new values in this copy before alarm notifications work.
 - [ ] Issue to Production into a dryer, cooker or boiler: check once that the load shows in Plant as ready to start after Complete.
 - [ ] A sale loaded straight from a dryer, cooker or boiler lowers what the machine holds, but a batch running in it keeps its original quantity in Plant — check once with a real load.
+
+## Mill Batches (MB1, MB2…)
+
+One issue from a Mill paddy silo is one Mill Batch; its rice is stored from Mill → Going to mill into the places allowed "From Mill" in Settings; stock keeps the MB name and opens a report of the paddy batches inside it.
+
+- [ ] Polishing still picks up rice only from the Production Output screen — rice stored as an MB is not offered for polishing yet. Waits on the owner saying whether polishing should take MBs.
+- [ ] Production Output no longer receives new batches from the Silos "To the mill" transfer (it now makes an MB). Bran, broken rice and husk quantities are not recorded for an MB — waits on the owner saying whether they should be.

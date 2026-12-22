@@ -70,7 +70,8 @@ describe("allowed destinations", () => {
       let rule = { types: [] as string[], excluded: [] as string[] };
       for (const type of DESTINATION_TYPES) rule = setDestinationType(rule, type, true, []);
       expect(rule.types).toHaveLength(9);
-      expect(movePath(source.key, "paddy_silo")).not.toBeNull();
+      // The Mill is not a container, so no movement record starts from it.
+      if (source.key !== "mill") expect(movePath(source.key, "paddy_silo")).not.toBeNull();
     }
   });
 

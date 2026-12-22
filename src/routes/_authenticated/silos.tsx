@@ -48,6 +48,8 @@ import {
 import { SiloDisplayGraphic } from "@/components/silo-display-graphic";
 import { StorageActivityCard } from "@/components/storage-activity-card";
 import { toast } from "sonner";
+import { MillBatchReportLink } from "@/components/mill-batch-report";
+import { isMillBatchName } from "@/lib/mill-batches";
 import { useLanguage } from "@/lib/language";
 import { getIntlLocale } from "@/lib/language-settings";
 import {
@@ -576,6 +578,11 @@ function formatBatchLabel(entry: InventoryEntry, siloType?: string) {
     return `${entry.sourceLabel || "Input batch"}${quantityText}`;
   }
 
+  // A Mill Batch keeps its own name wherever it is stored.
+  if (isMillBatchName(entry.sourceLabel)) {
+    return `${String(entry.sourceLabel).trim()}${quantityText}`;
+  }
+
   if (siloType === "rice_silo") {
     const batchLabel =
       entry.sourceLabel && entry.sourceLabel !== "Production run"
@@ -828,98 +835,19 @@ function Page() {
       }
 
       if (sourceSilo.type === "mill_paddy_silo") {
-        const { data: sourceEvents, error: eventsError } = await supabase
-          .from("drying_events")
-          .select(
-            "id, qty, unload_silo_id, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(id, issue_name, process, paddy_batches(id, batch_number, owner_name, variety, paddy_intakes(lot_number)))",
-          )
-          .eq("status", "unloaded")
-          .eq("unload_silo_id", sourceId)
-          .order("unloaded_at", { ascending: false });
-        if (eventsError) throw eventsError;
-
-        const selectedEvents = (sourceEvents ?? []).map((event: any) => ({
-          ...event,
-          displayQty: Number(event.qty || 0),
-        }));
-        const sourceItems: Array<{ event: any; qty: number }> = [];
-        let remaining = qtyValue;
-        for (const event of selectedEvents) {
-          if (remaining <= 0) break;
-          const eventQty = Number(event.displayQty ?? event.qty ?? 0);
-          if (eventQty <= 0) continue;
-          const useQty = Math.min(eventQty, remaining);
-          sourceItems.push({ event, qty: useQty });
-          remaining -= useQty;
-        }
-        if (remaining > 0)
-          throw new Error(
-            t("Selected mill silo does not have enough unloaded dried batches to issue"),
-          );
-
-        const { data: existingNames, error: namesError } = await supabase
-          .from("paddy_issued_for_production")
-          .select("issue_name")
-          .ilike("issue_name", "MILL BATCH %");
-        if (namesError) throw namesError;
-        const existingIssueNames = (existingNames ?? [])
-          .map((item: any) => item.issue_name)
-          .filter(Boolean);
-        const groupedByBatchAndProcess = new Map<
-          string,
-          { batchId: string; process: string; qty: number }
-        >();
-        for (const source of sourceItems) {
-          const issue = source.event?.paddy_issued_for_production;
-          const batch = issue?.paddy_batches;
-          const batchId = batch?.id;
-          const process = String(issue?.process || "raw rice").trim() || "raw rice";
-          if (!batchId)
-            throw new Error(
-              t("Cannot issue mill batch because the selected dried batch is missing source paddy batch data"),
-            );
-          const key = `${batchId}||${process.toLowerCase()}`;
-          const existingGroup = groupedByBatchAndProcess.get(key);
-          if (existingGroup) existingGroup.qty += source.qty;
-          else groupedByBatchAndProcess.set(key, { batchId, process, qty: source.qty });
-        }
-
-        const now = new Date().toISOString();
-        const currentEmail = (await supabase.auth.getUser()).data?.user?.email ?? null;
-        const nextNameIndex = Math.max(
-          1,
-          ...existingIssueNames.map((name: string) => {
-            const match = String(name || "")
-              .trim()
-              .toUpperCase()
-              .match(/^MILL BATCH\s*(\d+)$/);
-            return match ? Number(match[1]) + 1 : 1;
-          }),
-        );
-        let issueNameCounter = nextNameIndex;
-        const createdNames: string[] = [];
-        for (const group of groupedByBatchAndProcess.values()) {
-          const issueName = `MILL BATCH ${issueNameCounter}`;
-          issueNameCounter += 1;
-          const { error: issueError } = await supabase.from("paddy_issued_for_production").insert({
-            batch_id: group.batchId,
-            issued_qty: group.qty,
-            issued_date: now,
-            issue_name: issueName,
-            issued_by_email: currentEmail,
-            issued_at: now,
-            process: group.process,
-          });
-          if (issueError) throw issueError;
-          createdNames.push(issueName);
-        }
-
-        const { error: sourceError } = await supabase
-          .from("storage_places")
-          .update({ quantity: Math.max(0, sourceCurrentQty - qtyValue) })
-          .eq("id", sourceId);
-        if (sourceError) throw sourceError;
-        return createdNames;
+        // One issue to the mill is one Mill Batch, whatever batches are in it. Where its
+        // rice is stored is chosen in Mill, Going to mill.
+        const { data: transferId, error } = await supabase.rpc("issue_mill_batch", {
+          p_source_silo_id: sourceId,
+          p_lots: storageMoveLots(storageEntries(sourceSilo, records), qtyValue),
+        });
+        if (error) throw error;
+        const { data: created } = await supabase
+          .from("mill_transfers")
+          .select("batch_number")
+          .eq("id", transferId)
+          .maybeSingle();
+        return `${t("Issued to the mill as")} ${created?.batch_number ?? ""}. ${t("Choose where its rice is stored in Mill, Going to mill.")}`;
       }
 
       if (sourceSilo.type === "rice_silo") {
@@ -979,6 +907,7 @@ function Page() {
       qc.invalidateQueries({ queryKey: ["silos-rice-sales"] });
       qc.invalidateQueries({ queryKey: ["silos-godown-lot-inventory"] });
       qc.invalidateQueries({ queryKey: ["silos-final-rice-destinations"] });
+      qc.invalidateQueries({ queryKey: ["mill-transfers"] });
       setTransferDialogOpen(false);
       setTransferDestinationId("");
       setTransferQuantity("");
@@ -2224,6 +2153,7 @@ function Page() {
                       <div className="mt-1 text-xs text-muted-foreground">
                         {t("Var:")}{' '}{entry.variety} {' '}{t("· Stage:")}{' '}{sentenceCaseProcess(entry.processStage)} {' '}{t("· Source:")}{' '}{entry.sourceLabel}
                       </div>
+                      <MillBatchReportLink name={entry.sourceLabel} className="mt-1" />
                       {entry.analysisRecords && entry.analysisRecords.length > 0 ? (
                         <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-white p-2">
                           <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">

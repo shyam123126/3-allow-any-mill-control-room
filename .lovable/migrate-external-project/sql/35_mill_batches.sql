@@ -70,7 +70,6 @@ AS $function$
 DECLARE
   v_silo public.storage_places;
   v_lot jsonb;
-  v_main jsonb;
   v_qty numeric;
   v_total numeric := 0;
   v_number integer;
@@ -80,11 +79,13 @@ DECLARE
   v_event_id uuid;
   v_first_event_id uuid;
   v_issue_id uuid;
-  v_lot_issue_id uuid;
   v_paddy_batch_id uuid;
   v_main_issue_id uuid;
   v_main_paddy_batch_id uuid;
   v_plant_batch_id uuid;
+  v_cooked_batch_id uuid;
+  v_process text;
+  v_variety text;
   v_sources jsonb := '[]'::jsonb;
 BEGIN
   IF NOT public.is_staff(auth.uid()) THEN
@@ -111,10 +112,6 @@ BEGIN
   v_number := nextval('public.mill_batch_seq');
   v_name := 'MB' || v_number;
 
-  -- The largest lot gives the batch its variety and process where one value is needed.
-  SELECT lot INTO v_main FROM jsonb_array_elements(p_lots) AS lot
-  ORDER BY COALESCE(NULLIF(lot->>'quantity', '')::numeric, 0) DESC LIMIT 1;
-
   FOR v_lot IN
     SELECT lot FROM jsonb_array_elements(p_lots) AS lot
     ORDER BY COALESCE(NULLIF(lot->>'quantity', '')::numeric, 0) DESC
@@ -123,19 +120,34 @@ BEGIN
     CONTINUE WHEN v_qty <= 0;
     v_plant_batch_id := (SELECT batch.id FROM public.plant_batches AS batch
       WHERE batch.id = NULLIF(v_lot->>'plant_batch_id', '')::uuid);
-    v_lot_issue_id := (SELECT issue.id FROM public.paddy_issued_for_production AS issue
+    v_cooked_batch_id := (SELECT batch.id FROM public.cooked_plant_batches AS batch
+      WHERE batch.id = NULLIF(v_lot->>'cooked_plant_batch_id', '')::uuid);
+    -- The paddy batch a lot came from: its own issue, else what its plant or cooking batch records.
+    v_issue_id := (SELECT issue.id FROM public.paddy_issued_for_production AS issue
       WHERE issue.id = NULLIF(v_lot->>'paddy_issued_for_production_id', '')::uuid);
-    IF v_lot_issue_id IS NULL AND v_plant_batch_id IS NOT NULL THEN
-      SELECT allocation.source_issue_id INTO v_lot_issue_id
+    IF v_issue_id IS NULL AND v_plant_batch_id IS NOT NULL THEN
+      SELECT allocation.source_issue_id INTO v_issue_id
       FROM public.plant_batch_source_allocations AS allocation
       WHERE allocation.plant_batch_id = v_plant_batch_id AND allocation.source_issue_id IS NOT NULL
       ORDER BY allocation.quantity DESC LIMIT 1;
+      v_issue_id := COALESCE(v_issue_id, (SELECT issue.id FROM public.plant_batches AS batch
+        JOIN public.paddy_issued_for_production AS issue ON issue.id = batch.originating_issue_id
+        WHERE batch.id = v_plant_batch_id));
     END IF;
-    v_issue_id := v_lot_issue_id;
-    v_paddy_batch_id := (SELECT issue.batch_id FROM public.paddy_issued_for_production AS issue WHERE issue.id = v_issue_id);
-    IF v_main_issue_id IS NULL AND v_issue_id IS NOT NULL AND v_paddy_batch_id IS NOT NULL THEN
-      v_main_issue_id := v_issue_id;
+    v_paddy_batch_id := COALESCE(
+      (SELECT issue.batch_id FROM public.paddy_issued_for_production AS issue WHERE issue.id = v_issue_id),
+      (SELECT paddy.id FROM public.plant_batches AS batch
+        JOIN public.paddy_batches AS paddy ON paddy.id = batch.paddy_batch_id WHERE batch.id = v_plant_batch_id),
+      (SELECT paddy.id FROM public.cooked_plant_batches AS batch
+        JOIN public.paddy_batches AS paddy ON paddy.id = batch.paddy_batch_id WHERE batch.id = v_cooked_batch_id),
+      (SELECT paddy.id FROM public.cooked_plant_batch_sources AS source
+        JOIN public.paddy_batches AS paddy ON paddy.id = source.paddy_batch_id
+        WHERE source.cooked_plant_batch_id = v_cooked_batch_id ORDER BY source.quantity DESC LIMIT 1)
+    );
+    IF v_main_paddy_batch_id IS NULL AND v_paddy_batch_id IS NOT NULL THEN
       v_main_paddy_batch_id := v_paddy_batch_id;
+      v_main_issue_id := COALESCE(v_issue_id, (SELECT issue.id FROM public.paddy_issued_for_production AS issue
+        WHERE issue.batch_id = v_paddy_batch_id ORDER BY issue.created_at DESC LIMIT 1));
     END IF;
 
     -- Left the silo for the mill.
@@ -151,20 +163,39 @@ BEGIN
       v_name,
       v_plant_batch_id,
       (SELECT batch.id FROM public.dried_plant_batches AS batch WHERE batch.id = NULLIF(v_lot->>'dried_plant_batch_id', '')::uuid),
-      (SELECT batch.id FROM public.cooked_plant_batches AS batch WHERE batch.id = NULLIF(v_lot->>'cooked_plant_batch_id', '')::uuid),
+      v_cooked_batch_id,
       v_issue_id
     ) RETURNING id INTO v_event_id;
     v_first_event_id := COALESCE(v_first_event_id, v_event_id);
     v_sources := v_sources || jsonb_build_object(
       'event_id', v_event_id,
+      'paddy_batch_id', v_paddy_batch_id,
       'batch_name', trim(COALESCE(v_lot->>'batch_name', '')),
       'lot_number', trim(COALESCE(v_lot->>'lot_number', ''))
     );
   END LOOP;
 
-  IF v_main_issue_id IS NULL THEN
+  IF v_main_issue_id IS NULL OR v_main_paddy_batch_id IS NULL THEN
     RAISE EXCEPTION 'Cannot issue to the mill because the paddy batch this grain came from is not recorded';
   END IF;
+
+  -- A batch of several processes or varieties names them all, the largest first.
+  SELECT string_agg(part.value, ', ' ORDER BY part.quantity DESC, part.value) INTO v_process
+  FROM (
+    SELECT public.mill_process_token(lot->>'process') AS value,
+           SUM(COALESCE(NULLIF(lot->>'quantity', '')::numeric, 0)) AS quantity
+    FROM jsonb_array_elements(p_lots) AS lot
+    WHERE public.mill_process_token(lot->>'process') <> ''
+    GROUP BY 1
+  ) AS part;
+  SELECT string_agg(part.value, ', ' ORDER BY part.quantity DESC, part.value) INTO v_variety
+  FROM (
+    SELECT trim(lot->>'variety') AS value,
+           SUM(COALESCE(NULLIF(lot->>'quantity', '')::numeric, 0)) AS quantity
+    FROM jsonb_array_elements(p_lots) AS lot
+    WHERE trim(COALESCE(lot->>'variety', '')) <> ''
+    GROUP BY 1
+  ) AS part;
 
   INSERT INTO public.mill_transfers(
     id, mb_number, source_silo_id, source_event_id, paddy_batch_id, paddy_issued_for_production_id,
@@ -172,8 +203,8 @@ BEGIN
   ) VALUES (
     v_transfer_id, v_number, p_source_silo_id, v_first_event_id, v_main_paddy_batch_id, v_main_issue_id,
     v_name, v_total,
-    COALESCE(NULLIF(trim(COALESCE(v_main->>'variety', '')), ''), '—'),
-    COALESCE(NULLIF(trim(COALESCE(v_main->>'process', '')), ''), 'raw rice'),
+    COALESCE(v_variety, '—'),
+    COALESCE(v_process, 'raw rice'),
     v_event_at
   );
 
@@ -184,7 +215,7 @@ BEGIN
   )
   SELECT v_transfer_id, event.qty, NULLIF(source->>'batch_name', ''), event.variety, event.process,
          event.process_done, NULLIF(source->>'lot_number', ''),
-         (SELECT issue.batch_id FROM public.paddy_issued_for_production AS issue WHERE issue.id = event.paddy_issued_for_production_id),
+         NULLIF(source->>'paddy_batch_id', '')::uuid,
          event.paddy_issued_for_production_id, event.plant_batch_id, event.dried_plant_batch_id,
          event.cooked_plant_batch_id, event.id, v_event_at
   FROM jsonb_array_elements(v_sources) AS source
@@ -228,6 +259,8 @@ DECLARE
   v_event_at timestamptz := now();
   v_event_id uuid;
   v_places integer;
+  v_types text[];
+  v_excluded uuid[];
 BEGIN
   IF NOT public.is_staff(auth.uid()) THEN
     RAISE EXCEPTION 'Only mill staff can complete a Mill Batch';
@@ -254,6 +287,14 @@ BEGIN
   SELECT * INTO v_main FROM public.mill_batch_sources
   WHERE mill_transfer_id = p_mill_transfer_id ORDER BY quantity DESC, created_at LIMIT 1;
 
+  -- The places Settings allows from the Mill; rice silos until the mill chooses.
+  SELECT rule.destination_types, rule.excluded_ids INTO v_types, v_excluded
+  FROM public.transfer_destination_rules AS rule WHERE rule.source_type = 'mill';
+  IF NOT FOUND THEN
+    v_types := ARRAY['rice_silo'];
+    v_excluded := '{}'::uuid[];
+  END IF;
+
   PERFORM 1 FROM public.storage_places
   WHERE id IN (SELECT NULLIF(destination->>'place_id', '')::uuid FROM jsonb_array_elements(p_destinations) AS destination)
   ORDER BY id FOR UPDATE;
@@ -267,6 +308,9 @@ BEGIN
     SELECT * INTO v_place FROM public.storage_places WHERE id = NULLIF(v_destination->>'place_id', '')::uuid;
     IF v_place.id IS NULL OR NOT (v_place.type = ANY (v_kinds)) THEN
       RAISE EXCEPTION 'This place cannot store rice from the mill';
+    END IF;
+    IF NOT (v_place.type = ANY (v_types)) OR v_place.id = ANY (COALESCE(v_excluded, '{}'::uuid[])) THEN
+      RAISE EXCEPTION '% is not allowed from the Mill in Settings', v_place.name;
     END IF;
     PERFORM public.assert_storage_locations_available(ARRAY[v_place.id]);
     IF v_place.capacity IS NOT NULL AND COALESCE(v_place.quantity, 0) + v_qty > v_place.capacity + 0.0001 THEN

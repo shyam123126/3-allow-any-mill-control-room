@@ -60,6 +60,13 @@ export const TRANSFER_SOURCES = [
     where: "Silos — Unload / Transfer, and Plant — Issue to Dryer, Cooker and Boiler",
     destinations: [],
   },
+  {
+    // Not a container: the rice coming out of the mill, stored as a Mill Batch.
+    key: "mill",
+    title: "Mill",
+    where: "Mill — Going to mill, where the rice of a Mill Batch is stored",
+    destinations: ["rice_silo"],
+  },
 ] as const;
 
 export type TransferSource = (typeof TRANSFER_SOURCES)[number];

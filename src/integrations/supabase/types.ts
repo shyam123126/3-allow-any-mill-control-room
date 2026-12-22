@@ -2269,6 +2269,189 @@ export type Database = {
           },
         ]
       }
+      mill_batch_destinations: {
+        Row: {
+          arrival_event_id: string | null
+          created_at: string
+          id: string
+          mill_transfer_id: string
+          quantity: number
+          storage_place_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          arrival_event_id?: string | null
+          created_at?: string
+          id?: string
+          mill_transfer_id: string
+          quantity: number
+          storage_place_id: string
+        }
+        Update: {
+          arrival_event_id?: string | null
+          created_at?: string
+          id?: string
+          mill_transfer_id?: string
+          quantity?: number
+          storage_place_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mill_batch_destinations_arrival_event_id_fkey"
+            columns: ["arrival_event_id"]
+            isOneToOne: false
+            referencedRelation: "dryer_transfer_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mill_batch_destinations_arrival_event_id_fkey"
+            columns: ["arrival_event_id"]
+            isOneToOne: false
+            referencedRelation: "drying_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mill_batch_destinations_mill_transfer_id_fkey"
+            columns: ["mill_transfer_id"]
+            isOneToOne: false
+            referencedRelation: "mill_transfers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mill_batch_destinations_storage_place_id_fkey"
+            columns: ["storage_place_id"]
+            isOneToOne: false
+            referencedRelation: "storage_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mill_batch_sources: {
+        Row: {
+          batch_name: string | null
+          cooked_plant_batch_id: string | null
+          created_at: string
+          dried_plant_batch_id: string | null
+          id: string
+          lot_number: string | null
+          mill_transfer_id: string
+          paddy_batch_id: string | null
+          paddy_issued_for_production_id: string | null
+          plant_batch_id: string | null
+          process: string | null
+          process_done: string | null
+          quantity: number
+          source_event_id: string | null
+          variety: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          batch_name?: string | null
+          cooked_plant_batch_id?: string | null
+          created_at?: string
+          dried_plant_batch_id?: string | null
+          id?: string
+          lot_number?: string | null
+          mill_transfer_id: string
+          paddy_batch_id?: string | null
+          paddy_issued_for_production_id?: string | null
+          plant_batch_id?: string | null
+          process?: string | null
+          process_done?: string | null
+          quantity: number
+          source_event_id?: string | null
+          variety?: string | null
+        }
+        Update: {
+          batch_name?: string | null
+          cooked_plant_batch_id?: string | null
+          created_at?: string
+          dried_plant_batch_id?: string | null
+          id?: string
+          lot_number?: string | null
+          mill_transfer_id?: string
+          paddy_batch_id?: string | null
+          paddy_issued_for_production_id?: string | null
+          plant_batch_id?: string | null
+          process?: string | null
+          process_done?: string | null
+          quantity?: number
+          source_event_id?: string | null
+          variety?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mill_batch_sources_cooked_plant_batch_id_fkey"
+            columns: ["cooked_plant_batch_id"]
+            isOneToOne: false
+            referencedRelation: "cooked_plant_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mill_batch_sources_dried_plant_batch_id_fkey"
+            columns: ["dried_plant_batch_id"]
+            isOneToOne: false
+            referencedRelation: "dried_plant_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mill_batch_sources_mill_transfer_id_fkey"
+            columns: ["mill_transfer_id"]
+            isOneToOne: false
+            referencedRelation: "mill_transfers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mill_batch_sources_paddy_batch_id_fkey"
+            columns: ["paddy_batch_id"]
+            isOneToOne: false
+            referencedRelation: "batch_payables"
+            referencedColumns: ["batch_id"]
+          },
+          {
+            foreignKeyName: "mill_batch_sources_paddy_batch_id_fkey"
+            columns: ["paddy_batch_id"]
+            isOneToOne: false
+            referencedRelation: "batch_receivables"
+            referencedColumns: ["batch_id"]
+          },
+          {
+            foreignKeyName: "mill_batch_sources_paddy_batch_id_fkey"
+            columns: ["paddy_batch_id"]
+            isOneToOne: false
+            referencedRelation: "paddy_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mill_batch_sources_paddy_issued_for_production_id_fkey"
+            columns: ["paddy_issued_for_production_id"]
+            isOneToOne: false
+            referencedRelation: "paddy_issued_for_production"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mill_batch_sources_plant_batch_id_fkey"
+            columns: ["plant_batch_id"]
+            isOneToOne: false
+            referencedRelation: "plant_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mill_batch_sources_source_event_id_fkey"
+            columns: ["source_event_id"]
+            isOneToOne: false
+            referencedRelation: "dryer_transfer_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mill_batch_sources_source_event_id_fkey"
+            columns: ["source_event_id"]
+            isOneToOne: false
+            referencedRelation: "drying_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mill_processes: {
         Row: {
           aliases: string[]
@@ -2392,6 +2575,7 @@ export type Database = {
           created_at: string
           id: string
           issued_at: string
+          mb_number: number | null
           paddy_batch_id: string
           paddy_issued_for_production_id: string
           process: string
@@ -2408,6 +2592,7 @@ export type Database = {
           created_at?: string
           id?: string
           issued_at?: string
+          mb_number?: number | null
           paddy_batch_id: string
           paddy_issued_for_production_id: string
           process: string
@@ -2423,6 +2608,7 @@ export type Database = {
           created_at?: string
           id?: string
           issued_at?: string
+          mb_number?: number | null
           paddy_batch_id?: string
           paddy_issued_for_production_id?: string
           process?: string
@@ -4665,6 +4851,10 @@ export type Database = {
         Args: { p_session_id: string }
         Returns: undefined
       }
+      complete_mill_batch: {
+        Args: { p_destinations: Json; p_mill_transfer_id: string }
+        Returns: boolean
+      }
       complete_mill_transfer: {
         Args: { p_mill_transfer_id: string }
         Returns: boolean
@@ -4834,6 +5024,10 @@ export type Database = {
       }
       is_owner: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      issue_mill_batch: {
+        Args: { p_lots: Json; p_source_silo_id: string }
+        Returns: string
+      }
       issue_to_cooker: {
         Args: { p_allocations: Json; p_cooker_id: string; p_process: string }
         Returns: string
