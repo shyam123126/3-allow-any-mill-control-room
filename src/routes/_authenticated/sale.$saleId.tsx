@@ -50,6 +50,7 @@ function SaleDetail() {
           <Row k={t("Total")} v={<span className="font-mono tabular-nums font-semibold">{inr((s as any).total_amount)}</span>} />
           <Row k={t("Dispatch")} v={<span className="capitalize">{String((s as any).dispatch_type).replace(/_/g," ")}</span>} />
           <Row k={t("Truck")} v={(s as any).truck_number || "—"} />
+          <Row k={t("Loaded from")} v={(s as any).source_place_name || "—"} />
           <Row k={t("Notes")} v={(s as any).notes || "—"} />
         </Card>
         <Card className="p-5">

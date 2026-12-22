@@ -264,7 +264,7 @@ export function PartyDetailsPanel() {
         supabase.from("expenses").select("id, expense_date, amount, payment_mode, category, notes, created_by, batch_id, paddy_batches(batch_number)").eq("party_id", selectedPartyId).order("expense_date", { ascending: false }),
         supabase.from("collections").select("id, receipt_date, amount, payment_mode, reference, notes, created_by").eq("party_id", selectedPartyId).order("receipt_date", { ascending: false }),
         supabase.from("loans").select("id, loan_date, party_type, amount, interest_rate, payment_mode, notes, created_by").eq("party_id", selectedPartyId).order("loan_date", { ascending: false }),
-        supabase.from("sales").select("id, sale_date, dispatch_type, product, quantity_qtl, total_amount, truck_number, notes, created_by, paddy_batches(batch_number)").eq("party_id", selectedPartyId).order("sale_date", { ascending: false }),
+        supabase.from("sales").select("id, sale_date, dispatch_type, product, quantity_qtl, total_amount, truck_number, notes, created_by, source_place_name, paddy_batches(batch_number)").eq("party_id", selectedPartyId).order("sale_date", { ascending: false }),
         supabase.from("paddy_batches").select("id, batch_number, owner_type, variety, net_quantity_qtl, owner_name, created_at, updated_at, owner_party_id").eq("owner_party_id", selectedPartyId).order("created_at", { ascending: false }),
         supabase.from("paddy_intakes").select("id, intake_date, created_at, truck_number, gross_weight_qtl, tare_weight_qtl, deduction_qtl, net_quantity_qtl, lot_number, remarks, batch_id, paddy_batches(batch_number, owner_name, owner_type, variety)").eq("truck_owner_party_id", selectedPartyId).order("intake_date", { ascending: false }),
       ]);
@@ -835,7 +835,7 @@ export function PartyDetailsPanel() {
                       {details.sales.map((row: any) => (
                         <TableRow key={row.id}>
                           <TableCell className="text-xs">{fmtDate(row.sale_date)}</TableCell>
-                          <TableCell className="text-xs capitalize">{row.dispatch_type} · {String(row.product).replace(/_/g, " ")}</TableCell>
+                          <TableCell className="text-xs"><span className="capitalize">{row.dispatch_type} · {String(row.product).replace(/_/g, " ")}</span>{row.source_place_name ? <span className="block text-muted-foreground">{t("Loaded from")}: {row.source_place_name}</span> : null}</TableCell>
                           <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(row.quantity_qtl)}</TableCell>
                           <TableCell className="text-right font-mono tabular-nums text-xs">{inr(row.total_amount)}</TableCell>
                           <TableCell className="text-xs">{row.paddy_batches?.batch_number || "—"}</TableCell>

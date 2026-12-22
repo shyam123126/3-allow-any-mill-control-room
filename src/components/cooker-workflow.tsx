@@ -1477,7 +1477,7 @@ export function CookerWorkflow({
           .select(
             "id, dryer_id, paddy_silo_id, unload_silo_id, qty, status, created_at, unloaded_at, process, variety, process_done, issued_group_key, plant_batch_id, dried_plant_batch_id, cooked_plant_batch_id, paddy_issued_for_production_id, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(id, issue_name, batch_id, process, paddy_batches(id, batch_number, variety, owner_name, owner_type, paddy_intakes(lot_number)))",
           )
-          .in("status", ["unloaded", "issued_to_production"])
+          .in("status", ["unloaded", "issued_to_production", "sold"])
           .order("created_at", { ascending: false })
       ).data ?? [],
     refetchInterval: 5000,

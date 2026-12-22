@@ -51,3 +51,13 @@ Badges for Moisture %, Deduction %, Bag Size and the +quantity steps are edited 
 ## Rate and amount on Pending Unloads
 
 Pending Unloads has an optional Rate / qtl box (carried from New Paddy Intake) with the amount beside it; the saved rate fills Pending Amounts.
+
+## Selling rice and unloading from Silos (22 Dec 2026)
+
+Built: cookers and boilers unload from the Silos tab (completed in Plant); Sales loads rice from final rice silos, rice silos and godown silos with "Loaded from" on every record; Settings has a switch for selling unpolished rice and a list of the kinds Issue to Production may load into.
+
+- [ ] Try each of these while signed in with real stock — none could be exercised here (no account or stock in this copy).
+- [ ] To sell finished rice from a godown silo, first allow Final rice silos → Godown silos in Settings, then move it there from Silos.
+- [ ] The plain "Godown" used at paddy intake is not a place rice can be moved into or sold from yet.
+- [ ] A load started in Sales is still kept only on the device that started it.
+- [ ] VAPID_KEY_SEED and PUSH_CRON_SECRET still need new values in this copy before alarm notifications work.

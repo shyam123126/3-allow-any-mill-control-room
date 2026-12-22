@@ -399,7 +399,7 @@ function SaleAmountRow({ sale }: { sale: any }) {
         <div>
           <div className="text-sm font-medium">{sale.customers?.name || "—"}</div>
           <div className="text-xs text-muted-foreground">
-            {fmtDate(sale.sale_date)} · {sale.product?.replace(/_/g, " ")} · {qtl(q)} {sale.truck_number ? `· ${sale.truck_number}` : ""}
+            {fmtDate(sale.sale_date)} · {sale.product?.replace(/_/g, " ")} · {qtl(q)} {sale.truck_number ? `· ${sale.truck_number}` : ""} {sale.source_place_name ? `· Loaded from: ${sale.source_place_name}` : ""}
           </div>
         </div>
       </div>

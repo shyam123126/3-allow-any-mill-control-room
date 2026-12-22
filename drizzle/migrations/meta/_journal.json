@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797934111477,
+      "tag": "0000_sell_rice_from_any_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797934438783,
+      "tag": "0001_issue_to_production_kinds",
+      "breakpoints": true
+    }
+  ]
 }

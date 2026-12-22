@@ -287,7 +287,7 @@ function Dashboard() {
                   <Link key={s.id} to="/sale/$saleId" params={{ saleId: s.id }} className="flex items-center justify-between text-sm py-1.5 border-b border-border last:border-0 hover:bg-muted/40 rounded px-1 -mx-1">
                     <div className="min-w-0">
                       <div className="font-medium capitalize truncate">{s.product.replace("_"," ")} · {s.dispatch_type.replace("_"," ")}</div>
-                      <div className="text-xs text-muted-foreground">{fmtDate(s.sale_date)}</div>
+                      <div className="text-xs text-muted-foreground">{fmtDate(s.sale_date)}{s.source_place_name ? ` · ${t("Loaded from")}: ${s.source_place_name}` : ""}</div>
                     </div>
                     <div className="text-right shrink-0">
                       <div className="font-mono tabular-nums">{qtl(s.quantity_qtl)}</div>

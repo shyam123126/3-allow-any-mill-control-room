@@ -62,6 +62,15 @@ export function movePath(sourceType: unknown, destinationType: unknown): MovePat
   return destination === "dryer" ? "dryer_issue" : "cooker_issue";
 }
 
+/** The kinds of container the Silos transfer can move grain into, per kind it moves out of. */
+export function siloTransferKinds(
+  sourceType: unknown,
+  destinationTypes: readonly string[],
+): string[] {
+  if (!isStorageKind(sourceType) && !isMachineKind(sourceType)) return [];
+  return destinationTypes.filter((type) => movePath(sourceType, type) !== null);
+}
+
 export type StorageRecords = {
   issued?: readonly any[] | null;
   dryingEvents?: readonly any[] | null;
@@ -115,6 +124,7 @@ export type StorageMoveLot = {
   process: string | null;
   process_done: string | null;
   lot_number: string | null;
+  rice_stage: string | null;
   plant_batch_id: string | null;
   dried_plant_batch_id: string | null;
   cooked_plant_batch_id: string | null;
@@ -141,6 +151,7 @@ export function storageMoveLots(entries: readonly InventoryEntry[], quantity: nu
       process: textOrNull(item.process ?? entry.processStage),
       process_done: textOrNull(entry.processDone),
       lot_number: textOrNull(entry.lotNumber),
+      rice_stage: entry.riceStage ?? null,
       plant_batch_id: uuidOrNull(item.plant_batch_id ?? (entry.sourceType === "plant_batch" ? sourceId : null)),
       dried_plant_batch_id: uuidOrNull(
         item.dried_plant_batch_id ?? (entry.sourceType === "dried_plant_batch" ? sourceId : null),
@@ -166,6 +177,7 @@ export function storageMoveLots(entries: readonly InventoryEntry[], quantity: nu
         process: null,
         process_done: null,
         lot_number: null,
+        rice_stage: null,
         plant_batch_id: null,
         dried_plant_batch_id: null,
         cooked_plant_batch_id: null,

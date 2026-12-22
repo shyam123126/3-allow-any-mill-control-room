@@ -108,6 +108,10 @@ export type InventoryEntry = {
   /** What has been done to the batch so far, e.g. "Dry-01:00:00 • Boil-00:40:00 • Steam-00:15:00". */
   processDone?: string;
   analysisRecords?: Array<Record<string, any>>;
+  /** For rice: polished ("finished") or straight from milling ("unpolished"). Kept when it moves. */
+  riceStage?: "finished" | "unpolished";
+  /** The polishing record a final rice lot is still counted on. */
+  destinationId?: string;
 };
 
 function normalizeProcess(value: any) {
@@ -267,6 +271,7 @@ function buildPaddyTimeline(siloId: string, issued: any[] = [], dryingEvents: an
           ? {
               issue_name: loadEventBatchName(event, issueRecord.issue_name),
               process_done: event.process_done || null,
+              rice_stage: event.rice_stage || null,
               process: event.process || issueMeta.process,
               source_process: event.process || issueMeta.process,
               paddy_batches: issueMeta.batch,
@@ -294,6 +299,7 @@ function buildPaddyTimeline(siloId: string, issued: any[] = [], dryingEvents: an
           : {
               issue_name: loadEventBatchName(event),
               process_done: event.process_done || null,
+              rice_stage: event.rice_stage || null,
               process: event.process || issueMeta.process,
               source_process: event.process || issueMeta.process,
               paddy_batches: issueMeta.batch,
@@ -336,7 +342,11 @@ function buildPaddyTimeline(siloId: string, issued: any[] = [], dryingEvents: an
       });
     }
 
-    if (event.status === "unloaded" && String(event.paddy_silo_id) === String(siloId)) {
+    // Left the silo: moved on to another container, or sold.
+    if (
+      (event.status === "unloaded" || event.status === "sold") &&
+      String(event.paddy_silo_id) === String(siloId)
+    ) {
       drainEvents.push({
         type: "drain",
         qty,
@@ -422,6 +432,7 @@ export function buildPaddyEntries(
         batchId: issueMeta.batch?.id || null,
         sourceType: entry.item?.source_type || "paddy_batch",
         processDone: entry.item?.process_done || undefined,
+        riceStage: entry.item?.rice_stage || undefined,
         sourceBatchId:
           entry.item?.source_batch_id || entry.item?.batch_id || issueMeta.batch?.id || null,
         historyBatchId:
@@ -1173,7 +1184,7 @@ export function withStorageMoves(
   );
   let left = events.reduce(
     (sum: number, event: any) =>
-      event.status === "unloaded" && String(event.paddy_silo_id) === id
+      (event.status === "unloaded" || event.status === "sold") && String(event.paddy_silo_id) === id
         ? sum + toNumber(event.qty)
         : sum,
     0,
@@ -1233,6 +1244,7 @@ export function buildRiceEntries(
         quantity: remainingQty,
         processStage,
         sourceLabel: run.paddy_batches?.batch_number || "Production run",
+        riceStage: "unpolished" as const,
         loadedAt: run.run_date || run.created_at || null,
         unloadedAt: null,
         ...buildBatchTimestampFields(run.run_date || run.created_at || null, null),
@@ -1368,7 +1380,8 @@ export function buildFinalRiceEntries(
       const { variety, processStage } = resolveFinalRiceMetadata(dest);
       return {
         id: `final-rice-${dest.id}`,
-        destinationId: dest.id,
+        destinationId: String(dest.id),
+        riceStage: "finished" as const,
         lotNumber: dest.polishing_batch_id?.batch_number || "—",
         variety,
         quantity: remainingQty,

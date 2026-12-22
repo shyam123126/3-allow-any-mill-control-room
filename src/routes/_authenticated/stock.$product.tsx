@@ -115,7 +115,7 @@ function StockHistory() {
 
       const sales = await supabase
         .from("sales")
-        .select("id, created_at, sale_date, product, quantity_qtl, dispatch_type, batch_id, parties(name), customers(name), govt_agencies(name), paddy_batches(batch_number)")
+        .select("id, created_at, sale_date, product, quantity_qtl, dispatch_type, batch_id, source_place_name, parties(name), customers(name), govt_agencies(name), paddy_batches(batch_number)")
         .eq("product", product as any);
       (sales.data ?? []).forEach((s: any) => {
         const party = s.parties?.name || s.customers?.name || s.govt_agencies?.name || String(s.dispatch_type).replace(/_/g, " ");
@@ -128,7 +128,7 @@ function StockHistory() {
           batch_id: s.batch_id,
           batch_number: s.paddy_batches?.batch_number ?? null,
           actor: s.profiles?.email ?? null,
-          ref: party,
+          ref: s.source_place_name ? `${party} · Loaded from: ${s.source_place_name}` : party,
         });
       });
 

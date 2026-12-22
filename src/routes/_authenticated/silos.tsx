@@ -76,7 +76,13 @@ import { useRouteNotices } from "@/lib/use-route-notices";
 import { dryerSourceAllocations, newDryingSessionId, planDryerUnload } from "@/lib/dryer-issue";
 import { allowedDestinations, DESTINATION_TYPES } from "@/lib/transfer-rules";
 import { useTransferRules } from "@/lib/use-transfer-rules";
-import { isStorageKind, movePath, storageEntries, storageMoveLots } from "@/lib/storage-moves";
+import {
+  isStorageKind,
+  movePath,
+  siloTransferKinds as transferKindsFor,
+  storageEntries,
+  storageMoveLots,
+} from "@/lib/storage-moves";
 import type { ProcessStep } from "@/lib/processes";
 const SILO_TYPES = [
   { key: "paddy_silo", label: "Paddy Silo" },
@@ -596,12 +602,10 @@ function formatBatchLabel(entry: InventoryEntry, siloType?: string) {
 
 /** The kinds of container the Silos transfer can move grain into, per kind it moves out of. */
 function siloTransferKinds(sourceType: string | null | undefined): string[] {
-  // A cooker or boiler is unloaded from Plant, where its finished cooking is picked.
-  if (!isStorageKind(sourceType) && sourceType !== "dryer") return [];
-  return DESTINATION_TYPES.filter((type) => movePath(sourceType, type) !== null);
+  return transferKindsFor(sourceType, DESTINATION_TYPES);
 }
 /** A source that must name where its grain goes; the others may also leave the mill's stock. */
-const NEEDS_DESTINATION = ["paddy_silo", "godown_silos", "rice_silo", "dryer"];
+const NEEDS_DESTINATION = ["paddy_silo", "godown_silos", "rice_silo", "dryer", "cooker", "boiler"];
 
 export const Route = createFileRoute("/_authenticated/silos")({
   head: () => ({ meta: [{ title: "Silos — Rice Mill Ops" }] }),
@@ -686,10 +690,13 @@ function Page() {
       if (sourceQtyResult.error) throw sourceQtyResult.error;
       const sourceCurrentQty = Number(sourceQtyResult.data?.quantity ?? 0);
 
-      const availability = await supabase.rpc("assert_storage_locations_available", {
-        p_storage_place_ids: [sourceId, ...(destinationId ? [destinationId] : [])],
-      });
-      if (availability.error) throw availability.error;
+      // A cooker or boiler is checked by its own unload, the way Plant starts it.
+      if (!isCookerLikeType(sourceSilo.type)) {
+        const availability = await supabase.rpc("assert_storage_locations_available", {
+          p_storage_place_ids: [sourceId, ...(destinationId ? [destinationId] : [])],
+        });
+        if (availability.error) throw availability.error;
+      }
       if (sourceCurrentQty < qtyValue && sourceSilo.type !== "godown_silos")
         throw new Error(t("Selected silo does not have enough inventory to transfer"));
 
@@ -699,8 +706,6 @@ function Page() {
           ) ?? null)
         : null;
       const path = destinationSilo ? movePath(sourceSilo.type, destinationSilo.type) : null;
-      if (isCookerLikeType(sourceSilo.type))
-        throw new Error(t("Unload a cooker or boiler from Plant, under its Unload tab."));
       if (!destinationSilo && NEEDS_DESTINATION.includes(sourceSilo.type))
         throw new Error(t("Select a destination for the transfer"));
       const records = {
@@ -759,6 +764,31 @@ function Page() {
         });
         if (error) throw error;
         return t("Issued to Dryer. It now shows in Plant under the Dryer's Active Batches.");
+      }
+
+      if (isCookerLikeType(sourceSilo.type)) {
+        // The same unload the Plant starts, so it shows in the Plant's Active Batches and
+        // is completed there.
+        const boiler = sourceSilo.type === "boiler";
+        const operation = (cookerOperations as any[]).find(
+          (item) =>
+            String(item.cooker_id) === String(sourceId) &&
+            ["issued", "cooking", "completed"].includes(item.status),
+        );
+        if (!operation)
+          throw new Error(
+            boiler
+              ? t("This boiler has no batch ready to unload. An unload already started is completed in Plant.")
+              : t("This cooker has no batch ready to unload. An unload already started is completed in Plant."),
+          );
+        const { error } = await supabase.rpc("start_unload_cooker", {
+          p_cooker_operation_id: operation.id,
+          p_allocations: [{ destination_silo_id: destinationId, quantity: qtyValue }],
+        });
+        if (error) throw error;
+        return boiler
+          ? t("Unload started. Complete it in Plant under Unload Boiler, Active Batches.")
+          : t("Unload started. Complete it in Plant under Unload Cooker, Active Batches.");
       }
 
       if (sourceSilo.type === "dryer") {
@@ -936,6 +966,7 @@ function Page() {
     onSuccess: (result) => {
       toast.success(typeof result === "string" ? result : t("Transfer completed"));
       qc.invalidateQueries({ queryKey: ["active-unload-batches"] });
+      qc.invalidateQueries({ queryKey: ["silos-cooker-operations"] });
       qc.invalidateQueries({ queryKey: ["silos-dried-plant-batches"] });
       qc.invalidateQueries({ queryKey: ["silos-storage-places"] });
       qc.invalidateQueries({ queryKey: ["silos-issued"] });
@@ -1019,7 +1050,7 @@ function Page() {
         await supabase
           .from("drying_events")
           .select(
-            "id, qty, status, dryer_id, paddy_silo_id, unload_silo_id, plant_batch_id, drying_session_id, dried_plant_batch_id, cooked_plant_batch_id, paddy_issued_for_production_id, dried_plant_batches(batch_number), created_at, unloaded_at, process, variety, process_done, issued_group_key, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(issue_name, process, paddy_batches(batch_number, owner_name, variety, paddy_intakes(lot_number)))",
+            "id, qty, status, dryer_id, paddy_silo_id, unload_silo_id, plant_batch_id, drying_session_id, dried_plant_batch_id, cooked_plant_batch_id, paddy_issued_for_production_id, dried_plant_batches(batch_number), created_at, unloaded_at, process, variety, process_done, rice_stage, issued_group_key, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(issue_name, process, paddy_batches(batch_number, owner_name, variety, paddy_intakes(lot_number)))",
           )
           .order("created_at", { ascending: false })
       ).data ?? [],

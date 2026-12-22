@@ -20,6 +20,8 @@ import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
 import { qtl, ton, fmtDate, sentenceCaseProcess } from "@/lib/format";
 import { buildPaddyEntries, getDerivedQty } from "@/lib/inventory";
+import { PLACE_KIND_LABELS } from "@/lib/storage-moves";
+import { useIssueToProductionKinds } from "@/lib/use-issue-to-production-kinds";
 import { sortByKey, SortDirection } from "@/lib/table-utils";
 import { DryingPanel } from "@/components/drying-panel";
 import { Plus, Trash2 } from "lucide-react";
@@ -105,7 +107,7 @@ function Production() {
     const derivedQty = getDerivedQty(
       {
         id: String(s.id),
-        type: "paddy_silo",
+        type: s.type || "paddy_silo",
         quantity: Number(s.quantity || 0),
         activity_status: s.activity_status ?? null,
         loading_qty_qtl: s.loading_qty_qtl ?? null,
@@ -136,7 +138,7 @@ function Production() {
         key={s.id}
         id={String(s.id)}
         name={s.name}
-        type="Paddy Silo"
+        type={PLACE_KIND_LABELS[s.type] || "Paddy Silo"}
         quantity={derivedQty}
         capacity={s.capacity}
         processes={siloProcesses}
@@ -207,16 +209,18 @@ function Production() {
     });
   }, [battis]);
 
+  // The kinds of container this screen may load into are picked in Settings.
+  const issueKinds = useIssueToProductionKinds();
   const { data: paddySilos } = useQuery({
-    queryKey: ["storage-paddy-silos"],
+    queryKey: ["storage-paddy-silos", issueKinds],
     queryFn: async () => {
       try {
         const res = await supabase
           .from("storage_places")
           .select(
-            "id, name, quantity, capacity, activity_status, loading_started_at, loaded_at, loading_issue_id, loading_qty_qtl, loading_batti_id, loading_process, loading_variety, loading_started_by, loading_completed_by, drying_status, drying_qty, unloading_qty, drying_started_at, drying_completed_at",
+            "id, name, type, quantity, capacity, activity_status, loading_started_at, loaded_at, loading_issue_id, loading_qty_qtl, loading_batti_id, loading_process, loading_variety, loading_started_by, loading_completed_by, drying_status, drying_qty, unloading_qty, drying_started_at, drying_completed_at",
           )
-          .eq("type", "paddy_silo")
+          .in("type", issueKinds)
           .order("name");
         if (res.error) throw res.error;
         if (res.data && res.data.length) return res.data;
@@ -228,7 +232,7 @@ function Production() {
 
       // Fallback: try a minimal select that is less likely to fail if new columns are missing
       try {
-        const fb = await supabase.from("storage_places").select("id, name, quantity, capacity, type").eq("type", "paddy_silo").order("name");
+        const fb = await supabase.from("storage_places").select("id, name, quantity, capacity, type").in("type", issueKinds).order("name");
         return fb.data ?? [];
       } catch (err) {
         // eslint-disable-next-line no-console
@@ -239,15 +243,15 @@ function Production() {
   });
 
   const { data: loadingSilos } = useQuery({
-    queryKey: ["paddy-silo-loading"],
+    queryKey: ["paddy-silo-loading", issueKinds],
     queryFn: async () => {
       try {
         const res = await supabase
           .from("storage_places")
           .select(
-            "id, name, quantity, capacity, activity_status, loading_started_at, loaded_at, loading_issue_id, loading_qty_qtl, loading_batti_id, loading_process, loading_variety, drying_status, drying_qty, unloading_qty, drying_started_at, drying_completed_at",
+            "id, name, type, quantity, capacity, activity_status, loading_started_at, loaded_at, loading_issue_id, loading_qty_qtl, loading_batti_id, loading_process, loading_variety, drying_status, drying_qty, unloading_qty, drying_started_at, drying_completed_at",
           )
-          .eq("type", "paddy_silo")
+          .in("type", issueKinds)
           .eq("activity_status", "loading")
           .not("loading_issue_id", "is", null)
           .order("loading_started_at", { ascending: false });
@@ -259,7 +263,7 @@ function Production() {
       }
 
       try {
-        const fb = await supabase.from("storage_places").select("id, name, quantity, capacity, type, activity_status, loading_issue_id").eq("type", "paddy_silo").eq("activity_status", "loading").not("loading_issue_id", "is", null).order("name");
+        const fb = await supabase.from("storage_places").select("id, name, quantity, capacity, type, activity_status, loading_issue_id").in("type", issueKinds).eq("activity_status", "loading").not("loading_issue_id", "is", null).order("name");
         return fb.data ?? [];
       } catch (err) {
         // eslint-disable-next-line no-console
@@ -605,7 +609,12 @@ function Production() {
               run_date: runDate,
               batch_id: issued.batch_id,
               paddy_issued_for_production_id: issued.id,
-              paddy_silo_id: allocation.id,
+              // Only a paddy silo reads its lots from this record; other kinds get an arrival
+              // in the movement record when the load is completed.
+              paddy_silo_id:
+                ((uniquePaddySilos ?? []).find((item: any) => String(item.id) === String(allocation.id))?.type ?? "paddy_silo") === "paddy_silo"
+                  ? allocation.id
+                  : null,
               batti_id: selectedBatti,
               process: issued.process || selectedProductionProcess || "raw rice",
               paddy_used_qtl: allocationQtyQtl,

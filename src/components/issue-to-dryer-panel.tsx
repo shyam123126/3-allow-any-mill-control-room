@@ -212,7 +212,7 @@ export function IssueToDryerPanel() {
           .select(
             "id, drying_session_id, paddy_silo_id, dryer_id, unload_silo_id, qty, status, created_at, unloaded_at, process, variety, process_done, issued_group_key, plant_batch_id, dried_plant_batch_id, cooked_plant_batch_id, silo_selection_order, dryer_selection_order, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(id, issue_name, process, paddy_batches(id, batch_number, variety, process, paddy_intakes(lot_number)))",
           )
-          .in("status", ["issued", "unloaded", "issued_to_production"])
+          .in("status", ["issued", "unloaded", "issued_to_production", "sold"])
           .order("created_at", { ascending: false })
       ).data ?? [],
     refetchInterval: 3000,

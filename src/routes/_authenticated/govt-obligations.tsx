@@ -95,7 +95,7 @@ function Page() {
     queryKey: ["govt-rice-sent"],
     queryFn: async () => (await supabase
       .from("sales")
-      .select("id, sale_date, quantity_qtl, truck_number, notes, total_amount, govt_agencies(name)")
+      .select("id, sale_date, quantity_qtl, truck_number, notes, total_amount, source_place_name, govt_agencies(name)")
       .eq("dispatch_type", "government_return")
       .order("created_at", { ascending: false })).data ?? [],
   });
@@ -359,7 +359,7 @@ function Page() {
                   <TableRow key={row.id}>
                     <TableCell className="font-medium">{row.govt_agencies?.name || "—"}</TableCell>
                     <TableCell className="text-right font-mono tabular-nums">{qtl(row.quantity_qtl)}</TableCell>
-                    <TableCell>{row.truck_number || "—"}</TableCell>
+                    <TableCell>{row.truck_number || "—"}{row.source_place_name ? <span className="block text-xs text-muted-foreground">{t("Loaded from")}: {row.source_place_name}</span> : null}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{fmtDate(row.sale_date)}</TableCell>
                   </TableRow>
                 ))}

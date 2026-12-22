@@ -33,13 +33,13 @@ export const TRANSFER_SOURCES = [
   {
     key: "cooker",
     title: "Cookers",
-    where: "Plant — Unload Cooker",
+    where: "Plant — Unload Cooker, and Silos — Unload / Transfer",
     destinations: ["paddy_silo", "mill_paddy_silo", "godown_silos", "cooker", "rice_silo", "final_rice_silo"],
   },
   {
     key: "boiler",
     title: "Boilers",
-    where: "Plant — Unload Boiler",
+    where: "Plant — Unload Boiler, and Silos — Unload / Transfer",
     destinations: ["paddy_silo", "mill_paddy_silo", "godown_silos", "cooker", "rice_silo", "final_rice_silo"],
   },
   {

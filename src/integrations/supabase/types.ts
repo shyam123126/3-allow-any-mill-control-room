@@ -1510,6 +1510,8 @@ export type Database = {
           process: string | null
           process_done: string | null
           qty: number
+          rice_stage: string | null
+          sale_id: string | null
           silo_selection_order: number | null
           status: string
           unload_silo_id: string | null
@@ -1532,6 +1534,8 @@ export type Database = {
           process?: string | null
           process_done?: string | null
           qty?: number
+          rice_stage?: string | null
+          sale_id?: string | null
           silo_selection_order?: number | null
           status?: string
           unload_silo_id?: string | null
@@ -1553,6 +1557,8 @@ export type Database = {
           process?: string | null
           process_done?: string | null
           qty?: number
+          rice_stage?: string | null
+          sale_id?: string | null
           silo_selection_order?: number | null
           status?: string
           unload_silo_id?: string | null
@@ -1600,6 +1606,13 @@ export type Database = {
             columns: ["plant_batch_id"]
             isOneToOne: false
             referencedRelation: "plant_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drying_events_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
             referencedColumns: ["id"]
           },
           {
@@ -2313,9 +2326,11 @@ export type Database = {
           alert_variety_mismatch: boolean
           first_dry_matters: boolean
           id: number
+          issue_to_production_kinds: string[]
           opening_balances_set: boolean
           opening_bank: number
           opening_cash: number
+          sell_unpolished_rice: boolean
           set_at: string | null
           time_check_boil: boolean
           time_check_dry: boolean
@@ -2333,9 +2348,11 @@ export type Database = {
           alert_variety_mismatch?: boolean
           first_dry_matters?: boolean
           id?: number
+          issue_to_production_kinds?: string[]
           opening_balances_set?: boolean
           opening_bank?: number
           opening_cash?: number
+          sell_unpolished_rice?: boolean
           set_at?: string | null
           time_check_boil?: boolean
           time_check_dry?: boolean
@@ -2352,9 +2369,11 @@ export type Database = {
           alert_variety_mismatch?: boolean
           first_dry_matters?: boolean
           id?: number
+          issue_to_production_kinds?: string[]
           opening_balances_set?: boolean
           opening_bank?: number
           opening_cash?: number
+          sell_unpolished_rice?: boolean
           set_at?: string | null
           time_check_boil?: boolean
           time_check_dry?: boolean
@@ -3847,6 +3866,8 @@ export type Database = {
           quantity_qtl: number
           rate: number
           sale_date: string
+          source_place_id: string | null
+          source_place_name: string | null
           total_amount: number
           truck_number: string | null
           updated_at: string | null
@@ -3866,6 +3887,8 @@ export type Database = {
           quantity_qtl: number
           rate?: number
           sale_date?: string
+          source_place_id?: string | null
+          source_place_name?: string | null
           total_amount?: number
           truck_number?: string | null
           updated_at?: string | null
@@ -3884,6 +3907,8 @@ export type Database = {
           quantity_qtl?: number
           rate?: number
           sale_date?: string
+          source_place_id?: string | null
+          source_place_name?: string | null
           total_amount?: number
           truck_number?: string | null
           updated_at?: string | null
@@ -3929,6 +3954,13 @@ export type Database = {
             columns: ["party_id"]
             isOneToOne: false
             referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_source_place_id_fkey"
+            columns: ["source_place_id"]
+            isOneToOne: false
+            referencedRelation: "storage_places"
             referencedColumns: ["id"]
           },
         ]
@@ -4944,6 +4976,23 @@ export type Database = {
           p_moisture: number
           p_rice: number
           p_stage: string
+        }
+        Returns: string
+      }
+      record_rice_sale: {
+        Args: {
+          _agency_id: string
+          _customer_id: string
+          _dispatch_type: Database["public"]["Enums"]["dispatch_type"]
+          _lots: Json
+          _notes: string
+          _party_id: string
+          _quantity_qtl: number
+          _rate: number
+          _sale_date: string
+          _source_place_id: string
+          _total_amount: number
+          _truck_number: string
         }
         Returns: string
       }

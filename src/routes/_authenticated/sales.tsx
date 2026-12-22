@@ -16,7 +16,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StorageActivityCard } from "@/components/storage-activity-card";
 import { toast } from "sonner";
 import { inr, qtl, ton, fmtDate, fmtAmount } from "@/lib/format";
-import { buildFinalRiceEntries } from "@/lib/inventory";
+import { PLACE_KIND_LABELS, storageEntries } from "@/lib/storage-moves";
+import { useRiceLotRecords } from "@/lib/use-rice-lots";
+import { useSellUnpolishedRice } from "@/lib/use-rice-sales-settings";
+import { SELLABLE_PLACE_KINDS, allocateSaleLots, saleLotLabel, sellableRiceLots } from "@/lib/rice-sales";
 import { useRoles, useSession } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/sales")({
@@ -83,26 +86,36 @@ function Sales() {
     },
   });
   const { data: agencies } = useQuery({ queryKey: ["govt-agencies"], queryFn: async () => (await supabaseAny.from("govt_agencies").select("*").order("name")).data ?? [] });
-  const { data: finalRiceAvailability, isFetching: finalRiceAvailabilityLoading } = useQuery({
-    queryKey: ["final-rice-availability"],
+  // Rice can be loaded from wherever it is kept: final rice silos, rice silos and godown silos.
+  const allowUnpolished = useSellUnpolishedRice();
+  const riceRecords = useRiceLotRecords(true);
+  const { data: ricePlaces, isLoading: finalRiceAvailabilityLoading } = useQuery<any[]>({
+    queryKey: ["sales-rice-places"],
     queryFn: async () => {
-      const [destRes, finalSiloRes] = await Promise.all([
-        supabaseAny.from("polishing_batch_destinations")
-          .select("id, final_rice_silo_id, remaining_qty_qtl, quantity_qtl, sequence_no, polishing_batch_id(id, batch_number, status, completed_at, rice_batch_id(id, variety, process))")
-          .gt("remaining_qty_qtl", 0),
-        supabaseAny.from("storage_places").select("id, name, quantity, capacity, activity_status, loading_qty_qtl, drying_qty, drying_status, unloading_qty, loading_started_at, loaded_at, drying_started_at, drying_completed_at").eq("type", "final_rice_silo").order("name"),
-      ]);
-
-      if (destRes.error || finalSiloRes.error) {
-        throw destRes.error || finalSiloRes.error;
-      }
-
-      const completedDestinations = (destRes.data ?? []).filter((row: any) => Number(row.remaining_qty_qtl || 0) > 0 && row.polishing_batch_id?.status === "completed");
-
-      return {
-        finalRiceDestinations: completedDestinations,
-        finalRiceSilos: finalSiloRes.data ?? [],
-      };
+      const res = await supabaseAny
+        .from("storage_places")
+        .select("id, name, type, quantity, capacity, activity_status, loading_qty_qtl, drying_qty, drying_status, unloading_qty, loading_started_at, loaded_at, drying_started_at, drying_completed_at")
+        .in("type", [...SELLABLE_PLACE_KINDS])
+        .order("name");
+      if (res.error) throw res.error;
+      return res.data ?? [];
+    },
+  });
+  const ricePlaceIds = useMemo(() => (ricePlaces ?? []).map((place: any) => String(place.id)), [ricePlaces]);
+  // What moved into and out of those places, and what was sold from them.
+  const { data: riceMovements } = useQuery<any[]>({
+    queryKey: ["sales-rice-movements", ricePlaceIds],
+    enabled: ricePlaceIds.length > 0,
+    queryFn: async () => {
+      const ids = ricePlaceIds.join(",");
+      const res = await supabaseAny
+        .from("drying_events")
+        .select("id, qty, status, dryer_id, paddy_silo_id, unload_silo_id, created_at, unloaded_at, process, variety, process_done, rice_stage, issued_group_key, plant_batch_id, dried_plant_batch_id, cooked_plant_batch_id, paddy_issued_for_production_id")
+        .in("status", ["unloaded", "issued_to_production", "sold"])
+        .or(`paddy_silo_id.in.(${ids}),unload_silo_id.in.(${ids})`)
+        .order("created_at", { ascending: false });
+      if (res.error) throw res.error;
+      return res.data ?? [];
     },
   });
   useEffect(() => {
@@ -164,52 +177,45 @@ function Sales() {
   }, [truckOwners, form.truck_owner_name]);
 
   const finalRiceSiloOptions = useMemo(() => {
-    if (!finalRiceAvailability) return [];
-    return (finalRiceAvailability.finalRiceSilos ?? []).filter((silo: any) =>
-      (finalRiceAvailability.finalRiceDestinations ?? []).some((dest: any) => String(dest.final_rice_silo_id) === String(silo.id)),
-    );
-  }, [finalRiceAvailability]);
-  const selectedFinalRiceEntries = useMemo(() => {
-    if (!finalRiceAvailability || !selectedFinalRiceSiloId) return [];
-    return buildFinalRiceEntries(selectedFinalRiceSiloId, finalRiceAvailability.finalRiceDestinations ?? []);
-  }, [finalRiceAvailability, selectedFinalRiceSiloId]);
+    return (ricePlaces ?? [])
+      .map((place: any) => ({
+        place,
+        entries: sellableRiceLots(
+          storageEntries(place, { ...riceRecords, dryingEvents: riceMovements ?? [] }),
+          allowUnpolished,
+        ),
+      }))
+      .filter((option: any) => option.entries.length > 0);
+  }, [ricePlaces, riceRecords, riceMovements, allowUnpolished]);
+  const selectedSource = useMemo(
+    () => finalRiceSiloOptions.find((option: any) => String(option.place.id) === String(selectedFinalRiceSiloId)) ?? null,
+    [finalRiceSiloOptions, selectedFinalRiceSiloId],
+  );
+  const selectedFinalRiceEntries: any[] = selectedSource?.entries ?? [];
 
-  const unloadingSiloIds = useMemo(() => new Set<string>((pendingLoads || []).map((p: any) => String(p.final_rice_silo_id || "")).filter(Boolean)), [pendingLoads]);
-
-  const finalRiceInventoryBySilo = useMemo(() => {
-    if (!finalRiceAvailability) return new Map<string, any[]>();
-    return new Map<string, any[]>((finalRiceAvailability.finalRiceSilos ?? []).map((silo: any) => [
-      String(silo.id),
-      buildFinalRiceEntries(String(silo.id), finalRiceAvailability.finalRiceDestinations ?? []),
-    ]));
-  }, [finalRiceAvailability]);
+  const unloadingSiloIds = useMemo(() => new Set<string>((pendingLoads || []).map((p: any) => String(p.source_place_id || p.final_rice_silo_id || "")).filter(Boolean)), [pendingLoads]);
 
   const riceLotOptions = useMemo(() => {
-    if (!selectedFinalRiceEntries.length) return [];
     const lotSet = new Set<string>();
     selectedFinalRiceEntries.forEach((entry: any) => {
-      const lot = String(entry.lotNumber || "").trim();
-      if (lot) lotSet.add(lot);
+      const lot = saleLotLabel(entry);
+      if (lot !== "—") lotSet.add(lot);
     });
     return Array.from(lotSet).sort((a, b) => a.localeCompare(b));
   }, [selectedFinalRiceEntries]);
   const availableRiceSilosForLot = useMemo(() => {
-    if (!selectedFinalRiceEntries.length) return [];
     return selectedFinalRiceEntries
-      .filter((entry: any) => !riceLot || String(entry.lotNumber || "").trim() === riceLot)
+      .filter((entry: any) => !riceLot || saleLotLabel(entry) === riceLot)
       .map((entry: any) => ({
-        id: entry.destinationId,
-        entryId: entry.id,
-        batchNumber: entry.lotNumber || "—",
+        id: entry.id,
+        entry,
+        batchNumber: saleLotLabel(entry),
         availableQty: entry.quantity,
         completedAt: entry.loadedAt || null,
-        sequenceNo: entry.sequenceNo ?? 0,
-      }))
-      .sort((a, b) => (a.sequenceNo ?? 0) - (b.sequenceNo ?? 0));
+        unpolished: entry.riceStage === "unpolished",
+      }));
   }, [selectedFinalRiceEntries, riceLot]);
-  const selectedRiceSiloName = useMemo(() => {
-    return (finalRiceAvailability?.finalRiceSilos ?? []).find((silo: any) => String(silo.id) === String(selectedFinalRiceSiloId))?.name || "";
-  }, [finalRiceAvailability, selectedFinalRiceSiloId]);
+  const selectedRiceSiloName: string = selectedSource?.place?.name || "";
   
   const quantityTon = +form.quantity || 0;
   const quantityQtl = quantityTon * 10;
@@ -318,17 +324,17 @@ function Sales() {
         ? availableRiceSilosForLot
         : [];
       if (form.product === "rice" && (form.dispatch_type === "sale" || form.dispatch_type === "government_return")) {
-        if (!selectedFinalRiceSiloId) throw new Error("Select a final rice silo");
-        if (selectedRiceSiloRows.length === 0) throw new Error("No completed final rice allocation is available for the selected silo");
+        if (!selectedFinalRiceSiloId) throw new Error("Select where the rice is loaded from");
+        if (selectedRiceSiloRows.length === 0) throw new Error("No rice is available to sell in the selected place");
 
         const totalAvailable = selectedRiceSiloRows.reduce((sum: number, item: any) => sum + Number(item.availableQty || 0), 0);
-        if (q > totalAvailable) throw new Error(`Quantity exceeds selected silo availability (${ton(totalAvailable)})`);
+        if (q > totalAvailable) throw new Error(`Quantity exceeds what the selected place holds (${ton(totalAvailable)})`);
       }
 
       const noteParts = [] as string[];
       if (form.notes?.trim()) noteParts.push(form.notes.trim());
       if (form.product === "rice" && selectedFinalRiceSiloId) {
-        noteParts.push(`Silo: ${selectedRiceSiloName}`);
+        noteParts.push(`Loaded from: ${selectedRiceSiloName}`);
         if (riceLot) {
           noteParts.push(`Batch: ${riceLot}`);
         }
@@ -374,28 +380,17 @@ function Sales() {
         rate: form.dispatch_type === "sale" ? (+form.rate || 0) : 0,
         total_amount: form.dispatch_type === "sale" ? total : 0,
         notes,
-        final_rice_silo_id: selectedFinalRiceSiloId || null,
-        final_rice_silo_name: selectedRiceSiloName || null,
+        source_place_id: selectedFinalRiceSiloId || null,
+        source_place_name: selectedRiceSiloName || null,
         rice_lot: riceLot || null,
-        // Precompute destination allocation if applicable so completion is deterministic
-        destination_ids: [],
-        destination_qtys: [],
+        // The lots this load takes, oldest first, so completion is deterministic
+        lots: [],
       };
 
       if (selectedRiceSiloRows.length > 0) {
-        let remainingQty = q;
-        selectedRiceSiloRows.forEach((row: any) => {
-          if (remainingQty <= 0) return;
-          const currentRemainingQty = Number(row.availableQty || 0);
-          const qtyToUse = Math.min(remainingQty, currentRemainingQty);
-          if (qtyToUse <= 0) return;
-          pending.destination_ids.push(row.id);
-          pending.destination_qtys.push(qtyToUse);
-          remainingQty -= qtyToUse;
-        });
-        if (remainingQty > 0) {
-          throw new Error("Unable to allocate rice sale quantity to the selected final rice silo.");
-        }
+        const lots = allocateSaleLots(selectedRiceSiloRows.map((row: any) => row.entry), q);
+        if (!lots) throw new Error("Unable to allocate the sale quantity to the rice in the selected place.");
+        pending.lots = lots;
       }
 
       // Add to pending loads in local state (persisted to localStorage)
@@ -416,26 +411,31 @@ function Sales() {
       const q = Number(load.quantity_qtl || 0);
       if (q <= 0) throw new Error("Invalid load quantity");
 
-      if (load.destination_ids && load.destination_ids.length > 0) {
-        const { data: rpcSale, error: rpcError } = await supabaseAny.rpc("record_final_rice_sale", {
+      const sourcePlaceId = load.source_place_id || load.final_rice_silo_id || null;
+      if (load.product === "rice" && sourcePlaceId) {
+        // A load started before rice could be sold from any place names its polishing records.
+        const lots = load.lots?.length
+          ? load.lots
+          : (load.destination_ids ?? []).length > 0
+            ? load.destination_ids.map((id: string, index: number) => ({ quantity: load.destination_qtys[index], rice_stage: "finished", destination_id: id }))
+            : [{ quantity: q, rice_stage: "finished" }];
+        const { data: rpcSale, error: rpcError } = await supabaseAny.rpc("record_rice_sale", {
           _sale_date: load.sale_date,
           _dispatch_type: load.dispatch_type,
           _customer_id: null,
           _party_id: load.party_id || null,
           _agency_id: load.dispatch_type === "government_return" ? (load.govt_centre_id || null) : null,
-          _product: load.product,
           _quantity_qtl: q,
           _rate: load.rate || 0,
           _total_amount: load.total_amount || 0,
           _truck_number: load.truck_number || null,
           _notes: load.notes || null,
-          _final_rice_silo_id: load.final_rice_silo_id || null,
-          _destination_ids: load.destination_ids,
-          _destination_qtys: load.destination_qtys,
-        }).single();
+          _source_place_id: sourcePlaceId,
+          _lots: lots,
+        });
 
         if (rpcError || !rpcSale) {
-          throw rpcError || new Error("Failed to record final rice sale transaction");
+          throw rpcError || new Error("Failed to record the rice sale");
         }
       } else {
         const { data: insertedSale, error: salesError } = await supabaseAny
@@ -541,13 +541,12 @@ function Sales() {
                   <div className="rounded-md border border-input bg-muted/50 px-3 py-2 text-sm">{t('Rice')}</div>
                 </div>
                 <div className="space-y-2 sm:col-span-2">
-                  <Label>{t('Final Rice Silo')}</Label>
+                  <Label>{t('Loaded from')}</Label>
                   {finalRiceAvailabilityLoading ? (
-                    <div className="rounded-md border border-muted p-3 text-sm text-muted-foreground">{t('Loading final rice silos…')}</div>
+                    <div className="rounded-md border border-muted p-3 text-sm text-muted-foreground">{t('Loading rice stock…')}</div>
                   ) : finalRiceSiloOptions.length > 0 ? (
                     <div className="grid grid-cols-1 gap-3">
-                      {finalRiceSiloOptions.map((silo: any) => {
-                        const inventory: any[] = finalRiceInventoryBySilo.get(String(silo.id)) ?? [];
+                      {finalRiceSiloOptions.map(({ place: silo, entries: inventory }: any) => {
                         const processes = Array.from(new Set<string>(inventory.map((entry: any) => entry.processStage).filter(Boolean)));
                         const varieties = Array.from(new Set<string>(inventory.map((entry: any) => entry.variety).filter((v: any) => v && v !== "—")));
                         return (
@@ -555,8 +554,8 @@ function Sales() {
                             key={silo.id}
                             id={String(silo.id)}
                             name={silo.name}
-                            type={t("Final Rice Silo")}
-                            quantity={Number(silo.quantity || 0)}
+                            type={t(PLACE_KIND_LABELS[silo.type] || "Silo")}
+                            quantity={inventory.reduce((sum: number, entry: any) => sum + Number(entry.quantity || 0), 0)}
                             capacity={silo.capacity ?? null}
                             processes={processes}
                             varieties={varieties}
@@ -584,17 +583,17 @@ function Sales() {
                       })}
                     </div>
                   ) : (
-                    <div className="rounded-md border border-muted p-3 text-sm text-muted-foreground">{t('No completed final rice inventory')}</div>
+                    <div className="rounded-md border border-muted p-3 text-sm text-muted-foreground">{allowUnpolished ? t('No rice in stock to sell') : t('No finished rice in stock to sell')}</div>
                   )}
-                  <div className="text-xs text-muted-foreground">{t('Dispatch will consume completed final rice allocations from this silo in FIFO order.')}</div>
+                  <div className="text-xs text-muted-foreground">{t('Every place holding rice that can be sold is listed. The load takes the oldest rice in the chosen place first.')}</div>
                 </div>
                 {selectedFinalRiceSiloId ? (
                   <div className="space-y-2 sm:col-span-2">
                     <Label>{t('Batch / Lot Filter')}</Label>
-                    <Select value={riceLot} onValueChange={(v: any) => setRiceLot(v)}>
+                    <Select value={riceLot || "all"} onValueChange={(v: any) => setRiceLot(v === "all" ? "" : v)}>
                       <SelectTrigger><SelectValue placeholder={t('All batches')} /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">{t('All batches')}</SelectItem>
+                        <SelectItem value="all">{t('All batches')}</SelectItem>
                         {riceLotOptions.map((lot) => <SelectItem key={lot} value={lot}>{lot}</SelectItem>)}
                       </SelectContent>
                     </Select>
@@ -602,15 +601,15 @@ function Sales() {
                 ) : null}
                 {selectedFinalRiceSiloId ? (
                   <div className="space-y-2 sm:col-span-2">
-                    <Label>{t('Available Final Rice Batches')}</Label>
+                    <Label>{t('Rice available in')}{' '}{selectedRiceSiloName}</Label>
                     {availableRiceSilosForLot.length > 0 ? (
                       <div className="space-y-2">
                         {availableRiceSilosForLot.map((row: any) => (
                           <div key={row.id} className="rounded-md border p-3">
                             <div className="flex items-center justify-between gap-3">
                               <div className="min-w-0">
-                                <div className="font-medium text-sm">{row.batchNumber}</div>
-                                <div className="text-xs text-muted-foreground">{qtl(row.availableQty)} available · seq {row.sequenceNo}</div>
+                                <div className="font-medium text-sm">{row.batchNumber}{row.unpolished ? <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">{t('Unpolished')}</span> : null}</div>
+                                <div className="text-xs text-muted-foreground">{qtl(row.availableQty)} {t('available')}</div>
                               </div>
                               <div className="text-xs text-muted-foreground">{row.completedAt ? fmtDate(row.completedAt) : "—"}</div>
                             </div>
@@ -618,7 +617,7 @@ function Sales() {
                         ))}
                       </div>
                     ) : (
-                      <div className="rounded-md border border-muted p-3 text-sm text-muted-foreground">{t('No available completed allocations for this silo.')}</div>
+                      <div className="rounded-md border border-muted p-3 text-sm text-muted-foreground">{t('No rice available to sell in this place.')}</div>
                     )}
                   </div>
                 ) : null}
@@ -706,7 +705,7 @@ function Sales() {
                       </div>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                      {load.final_rice_silo_name ? <div className="rounded-full border border-muted px-2 py-1">Silo: {load.final_rice_silo_name}</div> : null}
+                      {load.source_place_name || load.final_rice_silo_name ? <div className="rounded-full border border-muted px-2 py-1">{t("Loaded from")}: {load.source_place_name || load.final_rice_silo_name}</div> : null}
                       {load.rice_lot ? <div className="rounded-full border border-muted px-2 py-1">Batch: {load.rice_lot}</div> : null}
                       {load.truck_owner_name ? <div className="rounded-full border border-muted px-2 py-1">Owner: {load.truck_owner_name}{load.truck_owner_number ? ` • ${load.truck_owner_number}` : ""}</div> : null}
                     </div>

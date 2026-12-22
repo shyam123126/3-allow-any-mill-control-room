@@ -34,6 +34,7 @@ import {
 import { BADGE_PRESETS_QUERY_KEY, useBadgePresets } from "@/lib/use-badge-presets";
 import { Switch } from "@/components/ui/switch";
 import { TransferRulesCards } from "@/components/transfer-rules-card";
+import { RiceSalesSettingsCard } from "@/components/rice-sales-settings-card";
 import {
   PROCESS_LIMIT,
   PROCESS_NAME_MAX,
@@ -81,6 +82,7 @@ function Settings() {
       <ProcessesCard />
       <MismatchAlertsCard />
       <TransferRulesCards />
+      <RiceSalesSettingsCard />
       <h2 className="mb-1 mt-8 text-lg font-semibold">{t("Quick badges")}</h2>
       <p className="mb-3 text-sm text-muted-foreground">
         {t("Each box can have up to 4 badges, or none.")}
