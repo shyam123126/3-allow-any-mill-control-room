@@ -4,7 +4,13 @@ import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
   // One client per request: a module-level QueryClient leaks cached data between SSR requests.
-  const queryClient = new QueryClient();
+  // Several people work on the same records from different devices, so every screen re-reads its
+  // data every few seconds and whenever the window is opened again.
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { refetchInterval: 10_000, refetchOnWindowFocus: true, refetchOnReconnect: true },
+    },
+  });
 
   const router = createRouter({
     routeTree,

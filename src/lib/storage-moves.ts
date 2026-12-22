@@ -1,0 +1,176 @@
+// How grain moves between two containers of any kind. A silo-to-silo move is one record
+// made by the `move_stock_between_storage` database function; a move into a dryer, cooker
+// or boiler is an issue; a move out of one is its unload. Shared by Silos and Plant so
+// every screen offers the same movements and records them the same way.
+
+import {
+  buildFinalRiceEntries,
+  buildGodownEntries,
+  buildMillPaddyEntries,
+  buildPaddyEntries,
+  buildRiceEntries,
+  type InventoryEntry,
+} from "./inventory";
+
+/** Containers that only hold grain. */
+export const STORAGE_KINDS = [
+  "paddy_silo",
+  "mill_paddy_silo",
+  "godown_silos",
+  "rice_silo",
+  "final_rice_silo",
+] as const;
+/** Containers that work on grain. */
+export const MACHINE_KINDS = ["dryer", "cooker", "boiler"] as const;
+
+/** One container of each kind, as shown on its card. */
+export const PLACE_KIND_LABELS: Record<string, string> = {
+  paddy_silo: "Paddy Silo",
+  mill_paddy_silo: "Mill Paddy Silo",
+  godown_silos: "Godown Silo",
+  rice_silo: "Rice Silo",
+  final_rice_silo: "Final Rice Silo",
+  dryer: "Dryer",
+  cooker: "Cooker",
+  boiler: "Boiler",
+};
+
+/** The storage kinds whose lots come from production and polishing records. */
+export function isRiceKind(type: unknown): boolean {
+  return type === "rice_silo" || type === "final_rice_silo";
+}
+
+export function isStorageKind(type: unknown): boolean {
+  return (STORAGE_KINDS as readonly string[]).includes(String(type));
+}
+
+export function isMachineKind(type: unknown): boolean {
+  return (MACHINE_KINDS as readonly string[]).includes(String(type));
+}
+
+export type MovePath = "storage" | "dryer_issue" | "cooker_issue" | "dryer_unload" | "cooker_unload";
+
+/** Which kind of record moves grain from one kind of container into another. */
+export function movePath(sourceType: unknown, destinationType: unknown): MovePath | null {
+  const source = String(sourceType ?? "");
+  const destination = String(destinationType ?? "");
+  if (!isStorageKind(destination) && !isMachineKind(destination)) return null;
+  if (source === "dryer") return "dryer_unload";
+  if (source === "cooker" || source === "boiler") return "cooker_unload";
+  if (!isStorageKind(source)) return null;
+  if (isStorageKind(destination)) return "storage";
+  return destination === "dryer" ? "dryer_issue" : "cooker_issue";
+}
+
+export type StorageRecords = {
+  issued?: readonly any[] | null;
+  dryingEvents?: readonly any[] | null;
+  productionRuns?: readonly any[] | null;
+  riceSales?: readonly any[] | null;
+  polishingRuns?: readonly any[] | null;
+  finalRiceDestinations?: readonly any[] | null;
+};
+
+/** What a silo of any kind holds right now, oldest first. */
+export function storageEntries(
+  silo: { id: unknown; type?: unknown },
+  records: StorageRecords,
+): InventoryEntry[] {
+  const id = String(silo.id);
+  const events = [...(records.dryingEvents ?? [])];
+  const entries =
+    silo.type === "paddy_silo"
+      ? buildPaddyEntries(id, [...(records.issued ?? [])], events)
+      : silo.type === "mill_paddy_silo"
+        ? buildMillPaddyEntries(id, events)
+        : silo.type === "godown_silos"
+          ? buildGodownEntries(id, events)
+          : silo.type === "rice_silo"
+            ? buildRiceEntries(
+                id,
+                [...(records.productionRuns ?? [])],
+                [...(records.riceSales ?? [])],
+                [...(records.polishingRuns ?? [])],
+                events,
+              )
+            : silo.type === "final_rice_silo"
+              ? buildFinalRiceEntries(id, [...(records.finalRiceDestinations ?? [])], events)
+              : [];
+  return [...entries].sort(
+    (a, b) => new Date(a.loadedAt || 0).getTime() - new Date(b.loadedAt || 0).getTime(),
+  );
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuidOrNull = (value: unknown) => (UUID.test(String(value ?? "")) ? String(value) : null);
+const textOrNull = (value: unknown) => {
+  const text = String(value ?? "").trim();
+  return text && text !== "—" ? text : null;
+};
+
+export type StorageMoveLot = {
+  quantity: number;
+  batch_name: string | null;
+  variety: string | null;
+  process: string | null;
+  process_done: string | null;
+  lot_number: string | null;
+  plant_batch_id: string | null;
+  dried_plant_batch_id: string | null;
+  cooked_plant_batch_id: string | null;
+  paddy_issued_for_production_id: string | null;
+};
+
+/**
+ * Takes `quantity` from a silo's lots in the order given, oldest first, each keeping the
+ * batch, variety, process and process done it carries into the destination.
+ */
+export function storageMoveLots(entries: readonly InventoryEntry[], quantity: number): StorageMoveLot[] {
+  let remaining = Number(quantity || 0);
+  const lots: StorageMoveLot[] = [];
+  for (const entry of entries) {
+    if (remaining <= 0.0001) break;
+    const take = Number(Math.min(remaining, Number(entry.quantity || 0)).toFixed(3));
+    if (take <= 0) continue;
+    const item = entry.sourceItem ?? {};
+    const sourceId = entry.sourceBatchId ?? null;
+    lots.push({
+      quantity: take,
+      batch_name: textOrNull(entry.sourceLabel),
+      variety: textOrNull(entry.variety),
+      process: textOrNull(item.process ?? entry.processStage),
+      process_done: textOrNull(entry.processDone),
+      lot_number: textOrNull(entry.lotNumber),
+      plant_batch_id: uuidOrNull(item.plant_batch_id ?? (entry.sourceType === "plant_batch" ? sourceId : null)),
+      dried_plant_batch_id: uuidOrNull(
+        item.dried_plant_batch_id ?? (entry.sourceType === "dried_plant_batch" ? sourceId : null),
+      ),
+      cooked_plant_batch_id: uuidOrNull(
+        item.cooked_plant_batch_id ?? (entry.sourceType === "cooked_plant_batch" ? sourceId : null),
+      ),
+      paddy_issued_for_production_id: uuidOrNull(
+        item.paddy_issued_for_production_id ?? (item.batch_id ? item.id : null),
+      ),
+    });
+    remaining -= take;
+  }
+  if (remaining > 0.0001) {
+    // Stock in the silo beyond what the batch records cover still moves with the last lot.
+    const last = lots[lots.length - 1];
+    if (last) last.quantity = Number((last.quantity + remaining).toFixed(3));
+    else
+      lots.push({
+        quantity: Number(remaining.toFixed(3)),
+        batch_name: null,
+        variety: null,
+        process: null,
+        process_done: null,
+        lot_number: null,
+        plant_batch_id: null,
+        dried_plant_batch_id: null,
+        cooked_plant_batch_id: null,
+        paddy_issued_for_production_id: null,
+      });
+  }
+  return lots;
+}

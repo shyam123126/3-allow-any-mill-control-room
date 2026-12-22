@@ -1,0 +1,103 @@
+{
+  "source": "github: Suprajakoppera/remix-of-og-mill-operator (a Lovable remix of cnu974/cnu974-V3-Mill-operator)",
+  "items": [
+    {
+      "capability": "code",
+      "source": "React 19 + TanStack Router SPA on Vite, Vercel functions under api/",
+      "outcome": "All screens, components and tests copied unchanged; build clean and all 63 tests pass. Sign-in page opens and offers first-time Owner setup.",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "schema",
+      "source": "224 files in supabase/migrations plus root-level SQL applied by hand",
+      "outcome": "Applied to this project's Lovable Cloud database from the repository SQL in 16 steps. Pieces missing from the repository were rebuilt from how the app uses them: is_staff, owner_exists, batch_history, batch_process_summary and dryer_holding_entries.transferred_at. Every table, column and database action in the repository's type list now exists, including uploaded_rows_archive, which was added afterwards at the user's request from the repository type list (no screen uses it).",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "records",
+      "source": "external Supabase project (no export in repository)",
+      "outcome": "The repository holds no records; this project starts empty.",
+      "status": "pending",
+      "next_action": "User exports application tables as CSV/JSON from the database they want to carry over."
+    },
+    {
+      "capability": "auth identities",
+      "source": "Supabase Auth email + password, accounts created by the owner",
+      "outcome": "No accounts carried over; the first account created on the sign-in page becomes the Owner and creates the rest from the Users page.",
+      "status": "pending",
+      "next_action": "User creates the Owner account, or supplies a users export (username, original id)."
+    },
+    {
+      "capability": "authorization",
+      "source": "user_roles (app_role enum), user_tab_permissions, is_owner/has_role",
+      "outcome": "Roles, page access rules and owner-only server actions carried over unchanged. Not exercised while signed in, because no account exists yet.",
+      "status": "in_progress",
+      "next_action": "Owner creates the first account on the sign-in page; then check a second user sees only their tabs."
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "storage buckets godown-photos, payment-proofs",
+      "outcome": "Private buckets godown-photos and payment-proofs created with staff-only rules; no files in the repository.",
+      "status": "pending",
+      "next_action": "User supplies files if history must be kept."
+    },
+    {
+      "capability": "external providers",
+      "source": "Web Push (VAPID) via web-push npm",
+      "outcome": "Web Push code carried over; a new server key was generated for this project, so devices must enable alarm notifications again here.",
+      "status": "in_progress",
+      "next_action": "Confirm on a real browser after publishing."
+    },
+    {
+      "capability": "public endpoints",
+      "source": "/api/admin/users*, /api/push/subscribe, /api/push/send, /api/push/check-alarms",
+      "outcome": "Push endpoints carried over unchanged; not called in this project yet.",
+      "status": "in_progress",
+      "next_action": "Confirm after the first alarm."
+    },
+    {
+      "capability": "callbacks",
+      "source": "none",
+      "outcome": "n/a",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "webhooks",
+      "source": "none",
+      "outcome": "n/a",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "schedules",
+      "source": "Vercel cron every minute -> /api/push/check-alarms",
+      "outcome": "Every-minute job mill-check-process-alarms created for this project.",
+      "status": "in_progress",
+      "next_action": "Confirm it runs against the published app."
+    },
+    {
+      "capability": "secrets",
+      "source": "SUPABASE_SERVICE_ROLE_KEY, VAPID_*, PUSH_CRON_SECRET",
+      "outcome": "VAPID_KEY_SEED and PUSH_CRON_SECRET generated for this project; backend keys are platform-managed.",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "cutover",
+      "source": "https://mill-operationss.vercel.app",
+      "outcome": "old site keeps running on the old database until data is imported and the new app is published",
+      "status": "pending",
+      "next_action": "user decision after data import"
+    },
+    {
+      "capability": "verification",
+      "source": "",
+      "outcome": "Build, tests, database comparison against the repository's type list, and the sign-in page were checked. No signed-in screen or workflow was exercised: the first account is the Owner and belongs to the user.",
+      "status": "in_progress",
+      "next_action": "Create the Owner account, then walk through the screens."
+    }
+  ]
+}
