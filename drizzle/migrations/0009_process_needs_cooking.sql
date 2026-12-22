@@ -1,0 +1,1 @@
+ALTER TABLE public.mill_processes ADD COLUMN IF NOT EXISTS needs_cooking boolean NOT NULL DEFAULT false;

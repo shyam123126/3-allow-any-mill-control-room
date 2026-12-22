@@ -1,17 +1,17 @@
 {
-  "source": "github: Suprajakoppera/remix-of-og-mill-operator (a Lovable remix of cnu974/cnu974-V3-Mill-operator)",
+  "source": "github: dvdvsdAz/silos-and-process-trigger-og-mill-control-room (a Lovable project copied from Suprajakoppera/remix-of-og-mill-operator)",
   "items": [
     {
       "capability": "code",
       "source": "React 19 + TanStack Router SPA on Vite, Vercel functions under api/",
-      "outcome": "All screens, components and tests copied unchanged; build clean and all 63 tests pass. Sign-in page opens and offers first-time Owner setup.",
+      "outcome": "All screens, components and tests copied unchanged; build clean and all 142 tests pass. Sign-in page opens and offers first-time Owner setup.",
       "status": "verified",
       "next_action": ""
     },
     {
       "capability": "schema",
       "source": "224 files in supabase/migrations plus root-level SQL applied by hand",
-      "outcome": "Applied to this project's Lovable Cloud database from the repository SQL in 16 steps. Pieces missing from the repository were rebuilt from how the app uses them: is_staff, owner_exists, batch_history, batch_process_summary and dryer_holding_entries.transferred_at. Every table, column and database action in the repository's type list now exists, including uploaded_rows_archive, which was added afterwards at the user's request from the repository type list (no screen uses it).",
+      "outcome": "Applied to this project's Lovable Cloud database from the repository SQL in 10 steps. Pieces missing from the repository SQL were rebuilt from how the app uses them: is_staff, owner_exists, dryer_holding_entries.transferred_at, mill_processes (with its usage count and rename/delete guard), transfer_destination_rules, grain_mismatch_events, route_departure_events, uploaded_rows_archive, the alert and time-check settings, batch_history, batch_process_summary, batch_lineage_ids and route_muted_batches. Every table, column and database action in the repository's type list now exists.",
       "status": "verified",
       "next_action": ""
     },
@@ -81,7 +81,7 @@
     {
       "capability": "secrets",
       "source": "SUPABASE_SERVICE_ROLE_KEY, VAPID_*, PUSH_CRON_SECRET",
-      "outcome": "VAPID_KEY_SEED and PUSH_CRON_SECRET generated for this project; backend keys are platform-managed.",
+      "outcome": "VAPID_KEY_SEED and PUSH_CRON_SECRET generated for this project; backend keys are platform-managed. Public sign-up is off: accounts are created by the Owner.",
       "status": "verified",
       "next_action": ""
     },

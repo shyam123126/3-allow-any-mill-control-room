@@ -1,11 +1,11 @@
 # Roadmap
 
-## Set up in this project (21 Dec 2026)
+## Set up in this project (22 Dec 2026)
 
-Brought over from the GitHub repository Suprajakoppera/remix-of-og-mill-operator with a new, empty database.
+Brought over from the GitHub repository dvdvsdAz/silos-and-process-trigger-og-mill-control-room with a new, empty database.
 
 - [ ] Create the Owner account on the sign-in page — the first account becomes the Owner, so it must be the owner's own.
-- [ ] Walk through the signed-in screens once the Owner exists — none were exercised here yet.
+- [ ] Walk through the signed-in screens once the Owner exists — none were exercised here yet. Settings (processes, transfer rules, mismatch and route alerts) and batch history run on database pieces rebuilt from the app's code, so check those first.
 - [ ] Staff must press ENABLE ALARM NOTIFICATIONS again in this app — it has its own notification key.
 
 ## Carried over from the repository
