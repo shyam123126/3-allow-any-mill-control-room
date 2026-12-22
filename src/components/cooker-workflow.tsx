@@ -4098,11 +4098,11 @@ export function CookerWorkflow({
                             [
                               { key: "paddy", label: "Paddy silos" },
                               { key: "mill_paddy", label: "Mill paddy silos" },
+                              { key: "godown", label: "Godowns" },
                               { key: "godown_silo", label: "Godown silos" },
                               { key: "dryer", label: "Dryers" },
                               { key: "cooker", label: "Cookers" },
                               { key: "boiler", label: "Boilers" },
-                              { key: "godown", label: "Godown" },
                               { key: "rice", label: "Rice silos" },
                               { key: "final_rice", label: "Final rice silos" },
                             ] as const
@@ -4131,7 +4131,7 @@ export function CookerWorkflow({
                                   (unloadDestinationCategory === "mill_paddy" &&
                                     destination.type === "mill_paddy_silo") ||
                                   (unloadDestinationCategory === "godown_silo" &&
-                                    isGodownKind(destination.type)) ||
+                                    destination.type === "godown_silos") ||
                                   (unloadDestinationCategory === "dryer" &&
                                     destination.type === "dryer") ||
                                   (unloadDestinationCategory === "cooker" &&
@@ -4139,7 +4139,7 @@ export function CookerWorkflow({
                                   (unloadDestinationCategory === "boiler" &&
                                     destination.type === "boiler") ||
                                   (unloadDestinationCategory === "godown" &&
-                                    isGodownKind(destination.type)) ||
+                                    destination.type === "godown") ||
                                   (unloadDestinationCategory === "rice" &&
                                     destination.type === "rice_silo") ||
                                   (unloadDestinationCategory === "final_rice" &&

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { processKey } from "@/lib/processes";
 import { useProcesses } from "@/lib/use-processes";
 import { allowedDestinations } from "@/lib/transfer-rules";
-import { isGodownKind } from "@/lib/storage-moves";
+import { isGodownKind, PLACE_KIND_LABELS } from "@/lib/storage-moves";
 import { useTransferRules } from "@/lib/use-transfer-rules";
 import { useEffect, useMemo, useState, useLayoutEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -1120,7 +1120,7 @@ function PlantPage() {
           : silo?.type === "mill_paddy_silo"
             ? "Mill Paddy Silo"
             : isGodownKind(silo?.type)
-              ? "Godown Silo"
+              ? (PLACE_KIND_LABELS[String(silo?.type)] ?? "Godown Silo")
               : "Cooker";
         return {
           destId: dest.target_silo_id,
@@ -5439,13 +5439,13 @@ function PlantPage() {
                             {([
                               { key: "paddy", label: "Paddy silos" },
                               { key: "mill_paddy", label: "Mill paddy silos" },
+                              { key: "godown", label: "Godowns" },
                               { key: "godown_silo", label: "Godown silos" },
                               { key: "dryer", label: "Dryers" },
                               { key: "cooker", label: "Cookers" },
                               { key: "boiler", label: "Boilers" },
                               { key: "rice", label: "Rice silos" },
                               { key: "final_rice", label: "Final rice silos" },
-                              { key: "godown", label: "Godown" },
                             ] as const).map((categoryOption) => {
                               const activeCategory = unloadDestinationCategory[batchId] || "paddy";
                               const isActive = activeCategory === categoryOption.key;
@@ -5466,66 +5466,8 @@ function PlantPage() {
                             {(() => {
                               const category = unloadDestinationCategory[batchId] || "paddy";
                               
-                              // Handle Godown (lot-based) destination
-                              if (category === "godown") {
-                                return (
-                                  <div className="col-span-full space-y-3 rounded-2xl border border-border bg-white p-4">
-                                    <div className="space-y-2">
-                                      <label className="text-sm font-medium">{t("Lot Number")}</label>
-                                      <Input
-                                        type="text"
-                                        placeholder={t("e.g., LOT-001")}
-                                        value={unloadGodownLotInput[batchId] || ""}
-                                        onChange={(e) => setUnloadGodownLotInput((prev) => ({ ...prev, [batchId]: e.target.value }))}
-                                      />
-                                    </div>
-                                    <div className="space-y-2">
-                                      <label className="text-sm font-medium">{t("Quantity")}</label>
-                                      <Input
-                                        type="number"
-                                        step="0.001"
-                                        min="0"
-                                        placeholder={t("Qty")}
-                                        value={unloadGodownQtyInput[batchId] || ""}
-                                        onChange={(e) => setUnloadGodownQtyInput((prev) => ({ ...prev, [batchId]: e.target.value }))}
-                                      />
-                                    </div>
-                                    <Button
-                                      size="sm"
-                                      onClick={() => {
-                                        const lotNumber = unloadGodownLotInput[batchId]?.trim();
-                                        const qty = unloadGodownQtyInput[batchId];
-                                        
-                                        if (!lotNumber) {
-                                          toast.error(t("Please enter a lot number for the Godown destination"));
-                                          return;
-                                        }
-                                        
-                                        if (!qty || Number(qty) <= 0) {
-                                          toast.error(t("Please enter a valid quantity"));
-                                          return;
-                                        }
-                                        
-                                        // Add godown destination
-                                        setUnloadGodownDestinations((prev) => ({
-                                          ...prev,
-                                          [batchId]: [
-                                            ...(prev[batchId] || []),
-                                            { lotNumber, qty: String(qty) },
-                                          ],
-                                        }));
-                                        
-                                        // Clear inputs
-                                        setUnloadGodownLotInput((prev) => ({ ...prev, [batchId]: "" }));
-                                        setUnloadGodownQtyInput((prev) => ({ ...prev, [batchId]: "" }));
-                                      }}
-                                    >
-                                      {t("+ Add Godown Destination")}</Button>
-                                  </div>
-                                );
-                              }
-                              
-                              // Every other kind of container, narrowed to what Settings allows for a dryer.
+                              // Godowns and Godown silos are separate kinds: each button lists only its own,
+                              // narrowed to what Settings allows for a dryer.
                               const moreOfType = (type: string) =>
                                 (moreUnloadPlaces as any[]).filter(
                                   (place: any) => place.type === type && String(place.id) !== String(batch.dryerId),
@@ -5538,7 +5480,9 @@ function PlantPage() {
                                   : category === "mill_paddy"
                                     ? ((paddySilos || []).filter((s: any) => String(s.type) === "mill_paddy_silo"))
                                     : category === "godown_silo"
-                                      ? (godowns || [])
+                                      ? (godowns || []).filter((g: any) => String(g.type) === "godown_silos")
+                                      : category === "godown"
+                                        ? (godowns || []).filter((g: any) => String(g.type) === "godown")
                                       : category === "dryer"
                                         ? moreOfType("dryer")
                                         : category === "boiler"
@@ -5564,6 +5508,8 @@ function PlantPage() {
                                     ? "Mill Paddy Silo"
                                     : category === "godown_silo"
                                       ? "Godown silo"
+                                      : category === "godown"
+                                        ? "Godown"
                                       : category === "dryer"
                                         ? "Dryer"
                                         : category === "boiler"
@@ -5604,7 +5550,7 @@ function PlantPage() {
                                       });
                                     }}
                                     viewMode="graphics"
-                                    siloGraphicType={category === "paddy" || category === "mill_paddy" || category === "rice" || category === "final_rice" ? "paddy_silo" : category === "godown_silo" ? "godown" : category === "dryer" ? "dryer" : "cooker"}
+                                    siloGraphicType={category === "paddy" || category === "mill_paddy" || category === "rice" || category === "final_rice" ? "paddy_silo" : category === "godown_silo" || category === "godown" ? "godown" : category === "dryer" ? "dryer" : "cooker"}
                                   />
                                 );
                               });
@@ -5718,7 +5664,7 @@ function PlantPage() {
                         }
                         return sum;
                       }, 0);
-                      const destType = dest.type === "paddy_silo" ? "Paddy Silo" : dest.type === "mill_paddy_silo" ? "Mill Paddy Silo" : isGodownKind(dest.type) ? "Godown Silo" : "Cooker";
+                      const destType = dest.type === "paddy_silo" ? "Paddy Silo" : dest.type === "mill_paddy_silo" ? "Mill Paddy Silo" : (PLACE_KIND_LABELS[String(dest.type)] ?? "Cooker");
                       const availableCapacity = dest.capacity != null ? Math.max(0, Number(dest.capacity) - Number(dest.quantity || 0)) : undefined;
                       
                       return (
@@ -5778,7 +5724,7 @@ function PlantPage() {
                               isGodownKind(allUnloadDestinations.find((dest: any) => String(dest.id) === String(targetId))?.type),
                           ) ?? null;
                           const regularAllocations = selectedDestinationIds
-                            .filter((targetId: string) => targetId !== godownTargetId)
+                            .filter((targetId: string) => targetId !== godownTargetId || godownDestinations.length === 0)
                             .map((targetId: string) => ({
                               targetSilo: targetId,
                               qty: Number(unloadTargetQuantities[batchId]?.[targetId] ?? 0),
