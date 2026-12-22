@@ -64,3 +64,52 @@ describe("Mill Batches", () => {
     expect(allowedDestinations(chosen, "mill", places).map((place) => place.id)).toEqual(["r1", "g1"]);
   });
 });
+
+// The records the database makes for a Mill Batch, as the screens read them.
+import { storageEntries } from "@/lib/storage-moves";
+
+describe("Mill Batches in storage", () => {
+  const at = (hour: number) => `2026-12-22T${String(hour).padStart(2, "0")}:00:00Z`;
+  const arrival = (id: string, place: string, qty: number, name: string, hour: number, extra = {}) => ({
+    id,
+    qty,
+    status: "unloaded",
+    paddy_silo_id: null,
+    unload_silo_id: place,
+    issued_group_key: name,
+    created_at: at(hour),
+    unloaded_at: at(hour),
+    ...extra,
+  });
+  const dryingEvents = [
+    // Two paddy batches unloaded into the mill paddy silo.
+    arrival("a", "mps", 30, "Drying Batch 91", 1, { process: "raw rice", variety: "BPT-5204" }),
+    arrival("b", "mps", 20, "Cooking Batch 92", 2, { process: "steam rice", variety: "Sona" }),
+    // MB1 takes 30 + 10 out of it, MB2 the last 10.
+    { id: "c", qty: 30, status: "unloaded", paddy_silo_id: "mps", unload_silo_id: null, issued_group_key: "MB1", created_at: at(3) },
+    { id: "d", qty: 10, status: "unloaded", paddy_silo_id: "mps", unload_silo_id: null, issued_group_key: "MB1", created_at: at(3) },
+    { id: "e", qty: 10, status: "unloaded", paddy_silo_id: "mps", unload_silo_id: null, issued_group_key: "MB2", created_at: at(5) },
+    // The rice of MB1 is split over two rice silos; MB2 joins it in the first.
+    arrival("f", "r1", 20, "MB1", 4, { process: "raw rice, steam rice", variety: "BPT-5204, Sona", rice_stage: "unpolished" }),
+    arrival("g", "r2", 8, "MB1", 4, { process: "raw rice, steam rice", variety: "BPT-5204, Sona", rice_stage: "unpolished" }),
+    arrival("h", "r1", 7, "MB2", 6, { process: "steam rice", variety: "Sona", rice_stage: "unpolished" }),
+  ];
+
+  it("shows a silo that received a second batch as holding both, each under its own name", () => {
+    const held = storageEntries({ id: "r1", type: "rice_silo" }, { dryingEvents });
+    expect(held.map((entry) => [entry.sourceLabel, entry.quantity])).toEqual([
+      ["MB1", 20],
+      ["MB2", 7],
+    ]);
+    expect(storageEntries({ id: "r2", type: "rice_silo" }, { dryingEvents }).map((entry) => entry.sourceLabel)).toEqual(["MB1"]);
+  });
+
+  it("empties the mill paddy silo by what was issued to the mill", () => {
+    expect(storageEntries({ id: "mps", type: "mill_paddy_silo" }, { dryingEvents })).toEqual([]);
+    const afterFirst = storageEntries(
+      { id: "mps", type: "mill_paddy_silo" },
+      { dryingEvents: dryingEvents.filter((event) => event.id !== "e") },
+    );
+    expect(afterFirst.map((entry) => [entry.sourceLabel, entry.quantity])).toEqual([["Cooking Batch 92", 10]]);
+  });
+});

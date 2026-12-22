@@ -182,7 +182,7 @@ function MillBatchReport({ name }: { name: string }) {
               </dl>
               {historyId ? (
                 <BatchHistory batchId={historyId} includeCurrent className="mt-3" />
-              ) : (
+              ) : source.process_done ? null : (
                 <p className="mt-2 text-xs text-muted-foreground">
                   {t("This paddy was not dried, boiled or steamed before milling.")}
                 </p>
