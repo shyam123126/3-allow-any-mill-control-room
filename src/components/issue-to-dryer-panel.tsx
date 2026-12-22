@@ -18,11 +18,12 @@ import { StorageActivityCard } from "@/components/storage-activity-card";
 import { isStorageLocationHolding } from "@/lib/storage-activity";
 import { QuickFillChips } from "@/components/quick-fill-chips";
 import { matchSourceQuantity } from "@/lib/quick-fill";
+import { TRANSFER_SHAPE_NOTE, canAddDestination, canAddSource, isManyToMany } from "@/lib/transfer-shape";
 import { buildPaddyEntries } from "@/lib/inventory";
 import { BatchHistory } from "@/components/batch-history";
 import { RouteNotice } from "@/components/route-notice";
 import { useRouteNotices } from "@/lib/use-route-notices";
-import { dryerSourceAllocations, newDryingSessionId } from "@/lib/dryer-issue";
+import { dryerSourceAllocations, newDryingSessionId, splitSourceAllocations } from "@/lib/dryer-issue";
 import { destinationsForAll, sourcesIntoAny } from "@/lib/transfer-rules";
 import { isGodownKind, isRiceKind, PLACE_KIND_LABELS, STORAGE_KINDS, storageEntries } from "@/lib/storage-moves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
@@ -461,7 +462,13 @@ export function IssueToDryerPanel() {
   const routeNotices = routeWarning.messages;
   const [routeConfirmOpen, setRouteConfirmOpen] = useState(false);
 
-  const toggle = (items: Selection[], setItems: (items: Selection[]) => void, item: any) => {
+  // `mayAdd` is false when one more pick would make it several silos into several dryers.
+  const toggle = (
+    items: Selection[],
+    setItems: (items: Selection[]) => void,
+    item: any,
+    mayAdd = true,
+  ) => {
     if (!isStorageLocationHolding(item.activity_status, item.drying_status)) return;
     const id = String(item.id);
     if (items.some((selected) => selected.id === id))
@@ -470,6 +477,7 @@ export function IssueToDryerPanel() {
           .filter((selected) => selected.id !== id)
           .map((selected, index) => ({ ...selected, order: index + 1 })),
       );
+    else if (!mayAdd) toast.error(t(TRANSFER_SHAPE_NOTE));
     else setItems([...items, {
       id,
       name: item.name,
@@ -518,6 +526,28 @@ export function IssueToDryerPanel() {
         throw new Error("Source and destination quantities must match");
       if (!eventsLoaded || !issuedBatchesLoaded)
         throw new Error("Silo contents are still loading. Please try again in a moment.");
+      if (isManyToMany(selectedSilos.length, selectedDryers.length))
+        throw new Error(t(TRANSFER_SHAPE_NOTE));
+      const onlySilo = selectedSilos[0];
+      if (selectedDryers.length > 1 && onlySilo) {
+        // One silo split over several dryers: each dryer gets its own load, saved together.
+        const parts = splitSourceAllocations(
+          selectedSiloInventory.filter((entry: any) => String(entry.siloId) === String(onlySilo.id)),
+          onlySilo.id,
+          selectedDryers.map((item) => Number(item.quantity || 0)),
+        );
+        if (parts.some((rows) => rows.length === 0))
+          throw new Error(t("Enter a quantity for every selected dryer"));
+        const { error } = await supabase.rpc("issue_to_machines", {
+          p_equipment_type: "dryer",
+          p_issues: selectedDryers.map((item, index) => ({
+            equipment_id: item.id,
+            allocations: parts[index] ?? [],
+          })),
+        });
+        if (error) throw error;
+        return;
+      }
       const sessionId = newDryingSessionId();
       // Take from each selected silo oldest batch first, so every batch keeps its own history.
       const sourceAllocations = selectedSilos.flatMap((selection) =>
@@ -872,6 +902,7 @@ export function IssueToDryerPanel() {
           <div className="grid gap-6 md:grid-cols-2">
             <div className="md:col-span-2">
               <Label className="text-base font-semibold">{t("Select Silos")}</Label>
+              <p className="mt-1 text-sm text-muted-foreground">{t(TRANSFER_SHAPE_NOTE)}</p>
               {silos.length > 0 && dryers.length > 0 && sourceSilos.length === 0 && (
                 <p className="mt-2 text-sm text-muted-foreground">
                   {t("Settings allows no silo to be issued to a dryer.")}
@@ -906,10 +937,12 @@ export function IssueToDryerPanel() {
                         silo.drying_status,
                       )}
                       onClick={() =>
-                        toggle(selectedSilos, setSelectedSilos, {
-                          ...silo,
-                          defaultQuantity: Number(silo.quantity || 0),
-                        })
+                        toggle(
+                          selectedSilos,
+                          setSelectedSilos,
+                          { ...silo, defaultQuantity: Number(silo.quantity || 0) },
+                          canAddSource(selectedSilos.length, selectedDryers.length),
+                        )
                       }
                       inventory={inventory}
                       processes={processes}
@@ -1014,13 +1047,18 @@ export function IssueToDryerPanel() {
                       )}
                       onClick={() => {
                         setDryerQtyTouched(false);
-                        toggle(selectedDryers, setSelectedDryers, {
-                          ...dryer,
-                          defaultQuantity: Math.max(
-                            0,
-                            Number(dryer.capacity || 0) - Number(dryer.quantity || 0),
-                          ),
-                        });
+                        toggle(
+                          selectedDryers,
+                          setSelectedDryers,
+                          {
+                            ...dryer,
+                            defaultQuantity: Math.max(
+                              0,
+                              Number(dryer.capacity || 0) - Number(dryer.quantity || 0),
+                            ),
+                          },
+                          canAddDestination(selectedSilos.length, selectedDryers.length),
+                        );
                       }}
                       inventory={inventory}
                       processes={processes}
@@ -1069,7 +1107,13 @@ export function IssueToDryerPanel() {
           )}
           <Button
             className="mt-4 w-full thumb-bar"
-            disabled={!quantitiesMatch || issue.isPending || !eventsLoaded || !issuedBatchesLoaded}
+            disabled={
+              !quantitiesMatch ||
+              issue.isPending ||
+              !eventsLoaded ||
+              !issuedBatchesLoaded ||
+              isManyToMany(selectedSilos.length, selectedDryers.length)
+            }
             onClick={() => (routeNotices.length > 0 ? setRouteConfirmOpen(true) : void issueChecked())}
           >
             {issue.isPending ? t("Issuing…") : t("ISSUE TO DRYER")}

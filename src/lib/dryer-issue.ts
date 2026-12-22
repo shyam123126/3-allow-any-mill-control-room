@@ -50,6 +50,32 @@ export function dryerSourceAllocations(
   return rows;
 }
 
+/**
+ * One silo split over several destinations: each destination's share of the silo's
+ * batches, oldest first, so no batch quantity is handed out twice.
+ */
+export function splitSourceAllocations(
+  entries: readonly any[],
+  siloId: string,
+  quantities: readonly number[],
+): DryerSourceAllocation[][] {
+  const left = entries.map((entry: any) => Number(entry.remainingQty ?? entry.quantity ?? 0));
+  return quantities.map((quantity) => {
+    const rows = dryerSourceAllocations(
+      entries.map((entry: any, index) => ({ ...entry, remainingQty: left[index] })),
+      siloId,
+      quantity,
+    );
+    let remaining = Number(quantity || 0);
+    left.forEach((available, index) => {
+      const take = Math.min(available, remaining);
+      left[index] = Number((available - take).toFixed(3));
+      remaining -= take;
+    });
+    return rows;
+  });
+}
+
 export function newDryingSessionId(): string {
   return `session-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }

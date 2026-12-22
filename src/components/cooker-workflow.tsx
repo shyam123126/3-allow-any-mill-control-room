@@ -46,6 +46,7 @@ import {
 } from "@/lib/storage-activity";
 import { QuickFillChips } from "@/components/quick-fill-chips";
 import { matchSourceQuantity } from "@/lib/quick-fill";
+import { TRANSFER_SHAPE_NOTE, canAddSource, isManyToMany } from "@/lib/transfer-shape";
 import { useLanguage } from "@/lib/language";
 import { getIntlLocale } from "@/lib/language-settings";
 
@@ -1276,6 +1277,8 @@ export function CookerWorkflow({
   const [cookerQuantity, setCookerQuantity] = useState(() =>
     readCookerUnloadSessionValue(sk + "issue-cooker-quantity", ""),
   );
+  // Further machines the same single source is split over, by id, with their quantities.
+  const [extraCookers, setExtraCookers] = useState<Record<string, string>>({});
   const [batchId, setBatchId] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isIssuing, setIsIssuing] = useState(false);
@@ -1701,12 +1704,24 @@ export function CookerWorkflow({
     (sum, id) => sum + Number(sourceSiloQuantities[id] || 0),
     0,
   );
-  const issueDestinationTotal = Number(cookerQuantity || 0);
+  const extraCookerTotal = Object.values(extraCookers).reduce(
+    (sum, quantity) => sum + Number(quantity || 0),
+    0,
+  );
+  const issueDestinationTotal = Number(cookerQuantity || 0) + extraCookerTotal;
   const selectedCooker = cookers.find((item: any) => String(item.id) === cookerId);
+  const cookerRoom = (id: string) => {
+    const cooker: any = cookers.find((item: any) => String(item.id) === id);
+    return cooker?.capacity == null
+      ? null
+      : Math.max(0, Number(cooker.capacity || 0) - Number(cooker.quantity || 0));
+  };
+  const issueDestinationCount = (cookerId ? 1 : 0) + Object.keys(extraCookers).length;
   // Until the operator types a quantity, the selected machine follows the silo total.
   const [cookerQtyTouched, setCookerQtyTouched] = useState(false);
   const issueMatchQuantity = matchSourceQuantity({
     sourceTotal: issueSourceTotal,
+    otherDestinationsTotal: extraCookerTotal,
     room:
       selectedCooker?.capacity == null
         ? null
@@ -1776,8 +1791,13 @@ export function CookerWorkflow({
   const issueHasMatch =
     issueSourceTotal > 0 &&
     issueDestinationTotal > 0 &&
-    issueSourceTotal === issueDestinationTotal &&
-    (cookerAvailable == null || issueDestinationTotal <= cookerAvailable);
+    Math.abs(issueSourceTotal - issueDestinationTotal) < 0.0001 &&
+    (cookerAvailable == null || Number(cookerQuantity || 0) <= cookerAvailable) &&
+    Object.entries(extraCookers).every(([id, quantity]) => {
+      const room = cookerRoom(id);
+      return Number(quantity || 0) > 0 && (room == null || Number(quantity || 0) <= room);
+    }) &&
+    !isManyToMany(sourceSiloIds.length, issueDestinationCount);
   const unloadableOperations = operations.filter((operation: any) => {
     const cookedBatch =
       firstRelation(operation.cooked_plant_batches) ||
@@ -1976,23 +1996,35 @@ export function CookerWorkflow({
         (sum, id) => sum + Number(sourceSiloQuantities[id] || 0),
         0,
       );
-      const selectedCooker = cookers.find((cooker: any) => String(cooker.id) === cookerId);
-      if (
-        selectedCooker?.capacity != null &&
-        Number(selectedCooker.quantity || 0) + issueDestinationTotal >
-          Number(selectedCooker.capacity)
-      ) {
-        throw new Error(w("Cooker does not have enough remaining capacity"));
+      const destinations = [
+        { id: cookerId, quantity: Number(cookerQuantity || 0) },
+        ...Object.entries(extraCookers).map(([id, quantity]) => ({
+          id,
+          quantity: Number(quantity || 0),
+        })),
+      ];
+      if (isManyToMany(sourceSiloIds.length, destinations.length))
+        throw new Error(TRANSFER_SHAPE_NOTE);
+      for (const destination of destinations) {
+        const room = cookerRoom(destination.id);
+        if (destination.quantity <= 0) throw new Error(w("Select a Cooker to enter its quantity."));
+        if (room != null && destination.quantity > room + 0.0001)
+          throw new Error(w("Cooker does not have enough remaining capacity"));
       }
-      const allocations = sourceSiloIds.flatMap((sourceSiloId) => {
-        let remaining = Number(sourceSiloQuantities[sourceSiloId] || 0);
+      // `taken` is what earlier destinations already took from each of the silo's batches.
+      const allocationsFor = (sourceSiloId: string, wanted: number, taken: number[]) => {
+        let remaining = wanted;
         const rows: any[] = [];
-        sourceBatchesForSilo(sourceSiloId).forEach((sourceBatch: any) => {
+        sourceBatchesForSilo(sourceSiloId).forEach((sourceBatch: any, batchIndex: number) => {
           if (remaining <= 0.0001) return;
           const quantity = Number(
-            Math.min(remaining, Number(sourceBatch.issued_qty || 0)).toFixed(3),
+            Math.min(
+              remaining,
+              Number(sourceBatch.issued_qty || 0) - (taken[batchIndex] ?? 0),
+            ).toFixed(3),
           );
           if (quantity <= 0) return;
+          taken[batchIndex] = (taken[batchIndex] ?? 0) + quantity;
           const cookedPlantBatchId = sourceBatch.cooked_plant_batch_id || null;
           const driedPlantBatchId = !cookedPlantBatchId ? sourceBatch.dried_plant_batch_id || null : null;
           const plantBatchId =
@@ -2027,17 +2059,35 @@ export function CookerWorkflow({
           }
         }
         return rows;
-      });
-      const { data, error } = await supabase.rpc("issue_to_cooker", {
-        p_cooker_id: cookerId,
-        p_allocations: allocations,
-        p_process: equipmentProcessDone(equipment),
-      });
+      };
+      const onlySource = sourceSiloIds[0];
+      // One source split over several machines is saved together; otherwise the usual issue.
+      const { data, error } =
+        destinations.length > 1 && onlySource
+          ? await (() => {
+              const taken: number[] = [];
+              return supabase.rpc("issue_to_machines", {
+                p_equipment_type: equipment,
+                p_issues: destinations.map((destination) => ({
+                  equipment_id: destination.id,
+                  allocations: allocationsFor(onlySource, destination.quantity, taken),
+                })),
+                p_process_done: equipmentProcessDone(equipment),
+              });
+            })()
+          : await supabase.rpc("issue_to_cooker", {
+              p_cooker_id: cookerId,
+              p_allocations: sourceSiloIds.flatMap((sourceSiloId) =>
+                allocationsFor(sourceSiloId, Number(sourceSiloQuantities[sourceSiloId] || 0), []),
+              ),
+              p_process: equipmentProcessDone(equipment),
+            });
       if (error) throw error;
       toast.success(w("Issued to Cooker"));
       setConfirmOpen(false);
       setBatchId("");
       setCookerQuantity("");
+      setExtraCookers({});
       setSourceSiloIds([]);
       setSourceSiloQuantities({});
       window.sessionStorage.removeItem(sk + "issue-cooker-source-silos");
@@ -2088,6 +2138,28 @@ export function CookerWorkflow({
                     }))
                 : [],
           },
+          ...Object.keys(extraCookers).map((id) => {
+            const cooker: any = cookers.find((item: any) => String(item.id) === id);
+            return {
+              id,
+              name: String(cooker?.name || w("Cooker")),
+              inside:
+                Number(cooker?.quantity || 0) > 0
+                  ? operations
+                      .filter(
+                        (operation: any) =>
+                          String(operation.cooker_id) === id &&
+                          ["issued", "cooking", "completed", "unloading"].includes(operation.status) &&
+                          !operation.transfer_completed_at,
+                      )
+                      .map((operation: any) => ({
+                        variety: operation.source_variety || operationMetadata(operation).variety,
+                        process: operation.source_process || operationMetadata(operation).process,
+                        batchId: operation.id,
+                      }))
+                  : [],
+            };
+          }),
         ],
       },
       async () => {
@@ -2610,6 +2682,10 @@ export function CookerWorkflow({
                                 !isStorageLocationHolding(silo.activity_status, silo.drying_status)
                               )
                                 return;
+                              if (!selected && !canAddSource(sourceSiloIds.length, issueDestinationCount)) {
+                                toast.error(TRANSFER_SHAPE_NOTE);
+                                return;
+                              }
                               setSourceSiloIds((current) =>
                                 selected
                                   ? current.filter((id) => id !== siloId)
@@ -2817,9 +2893,11 @@ export function CookerWorkflow({
                 </div>
                 <div className="md:col-span-2">
                   <Label>{w("Select Cooker")}</Label>
+                  <p className="mt-1 text-sm text-muted-foreground">{TRANSFER_SHAPE_NOTE}</p>
                   <div className="mt-2 grid gap-3 sm:grid-cols-2">
                     {issueCookers.map((cooker: any) => {
-                      const selected = String(cooker.id) === cookerId;
+                      const selected =
+                        String(cooker.id) === cookerId || String(cooker.id) in extraCookers;
                       const operation = operations.find(
                         (item: any) =>
                           String(item.cooker_id) === String(cooker.id) &&
@@ -2854,6 +2932,34 @@ export function CookerWorkflow({
                             if (
                               isStorageLocationHolding(cooker.activity_status, cooker.drying_status)
                             ) {
+                              const pickedId = String(cooker.id);
+                              if (pickedId in extraCookers) {
+                                setExtraCookers((current) =>
+                                  Object.fromEntries(
+                                    Object.entries(current).filter(([id]) => id !== pickedId),
+                                  ),
+                                );
+                                return;
+                              }
+                              // One source may be split: a further machine is added next to the first.
+                              if (cookerId && pickedId !== cookerId && sourceSiloIds.length === 1) {
+                                const room = Math.max(
+                                  0,
+                                  Number(cooker.capacity || 0) - Number(cooker.quantity || 0),
+                                );
+                                const share = matchSourceQuantity({
+                                  sourceTotal: issueSourceTotal,
+                                  otherDestinationsTotal: issueDestinationTotal,
+                                  room: cooker.capacity == null ? null : room,
+                                });
+                                setCookerQtyTouched(true);
+                                setExtraCookers((current) => ({
+                                  ...current,
+                                  [pickedId]: share > 0 ? String(share) : "",
+                                }));
+                                return;
+                              }
+                              setExtraCookers({});
                               setCookerId(String(cooker.id));
                               setCookerQtyTouched(false);
                               // Default to what is being sent, capped at the room left in the cooker.
@@ -2925,6 +3031,45 @@ export function CookerWorkflow({
                         }}
                         placeholder="Quantity"
                       />
+                      {Object.entries(extraCookers).map(([id, quantity], index) => {
+                        const room = cookerRoom(id);
+                        const match = matchSourceQuantity({
+                          sourceTotal: issueSourceTotal,
+                          otherDestinationsTotal: issueDestinationTotal - Number(quantity || 0),
+                          room,
+                        });
+                        return (
+                          <div key={`extra-cooker-${id}`} className="space-y-2 border-t border-border pt-2">
+                            <div className="flex items-center justify-between text-sm font-medium">
+                              <span>
+                                {index + 2}. {cookers.find((item: any) => String(item.id) === id)?.name || ""}
+                              </span>
+                              <span className="text-muted-foreground">{qtl(Number(quantity || 0))}</span>
+                            </div>
+                            <QuickFillChips
+                              value={quantity}
+                              max={room}
+                              fills={[{ label: `⚡ Match Source: ${qtl(match)}`, value: match }]}
+                              onChange={(next) =>
+                                setExtraCookers((current) => ({
+                                  ...current,
+                                  [id]: next > 0 ? String(next) : "",
+                                }))
+                              }
+                            />
+                            <Input
+                              type="number"
+                              min="0.001"
+                              step="0.001"
+                              value={quantity}
+                              onChange={(event) =>
+                                setExtraCookers((current) => ({ ...current, [id]: event.target.value }))
+                              }
+                              placeholder="Quantity"
+                            />
+                          </div>
+                        );
+                      })}
                     </>
                   ) : (
                     <div className="text-sm text-muted-foreground">
@@ -2956,7 +3101,8 @@ export function CookerWorkflow({
                 </div>
                 {!issueHasMatch && issueSourceTotal > 0 && cookerAvailable != null && (
                   <div className="md:col-span-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                    {issueSourceTotal > Number(cookerAvailable)
+                    {issueSourceTotal > Number(cookerAvailable) &&
+                    Object.keys(extraCookers).length === 0
                       ? w("Source total exceeds the selected Cooker's available capacity.")
                       : "Source and destination totals must match."}
                   </div>
@@ -4482,7 +4628,11 @@ export function CookerWorkflow({
             <div>Source total: {qtl(issueSourceTotal)}</div>
             <div>Source: {selectedSourceSilos.map((silo: any) => silo.name).join(", ") || "—"}</div>
             <div>
-              {w("Cooker")}: {cookers.find((item: any) => String(item.id) === cookerId)?.name || ""}
+              {w("Cooker")}:{" "}
+              {[cookerId, ...Object.keys(extraCookers)]
+                .map((id) => cookers.find((item: any) => String(item.id) === id)?.name || "")
+                .filter(Boolean)
+                .join(", ")}
             </div>
             <div>Destination total: {qtl(issueDestinationTotal)}</div>
             <div>Process: {sentenceCaseProcess(selectedSourceBatches[0]?.process)}</div>

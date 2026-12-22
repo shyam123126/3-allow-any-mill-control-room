@@ -4846,6 +4846,14 @@ export type Database = {
         Args: { p_allocations: Json; p_cooker_id: string; p_process: string }
         Returns: string
       }
+      issue_to_machines: {
+        Args: {
+          p_equipment_type: string
+          p_issues: Json
+          p_process_done?: string
+        }
+        Returns: string[]
+      }
       issue_to_mill: {
         Args: { p_source_event_id: string; p_source_silo_id: string }
         Returns: string

@@ -28,6 +28,13 @@ Tested in the preview on 19 Dec 2026 with one load taken through dry → cook �
 - [ ] Polishing, Mill and Production Output screens have not been taken through the same hands-on test.
 - [ ] Godown lots: unloading a dryer or cooker into the Godown (with a lot number) was not exercised in the test.
 
+## Mixing rule (several into one, or one into several)
+
+In place on Issue to Dryer, Issue to Cooker and Issue to Boiler; dryer, cooker and boiler unloads already split one machine over several places.
+
+- [ ] Save a real split (one silo into two dryers, and into two cookers or boilers) once a silo holds stock — only picking was checked, on the dryer screen; no silo held grain to issue.
+- [ ] Silos transfer window still moves one place into one place — waits on the owner saying whether it should also combine and split there.
+
 ## Boilers
 
 Cookers only steam; boilers boil. Boilers reuse the cooker steps (Issue to Boiler, BOILER, Unload to Silo) and appear in Silos and Storage.
