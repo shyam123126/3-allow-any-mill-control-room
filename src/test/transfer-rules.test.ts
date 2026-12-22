@@ -69,7 +69,7 @@ describe("allowed destinations", () => {
     for (const source of TRANSFER_SOURCES) {
       let rule = { types: [] as string[], excluded: [] as string[] };
       for (const type of DESTINATION_TYPES) rule = setDestinationType(rule, type, true, []);
-      expect(rule.types).toHaveLength(8);
+      expect(rule.types).toHaveLength(9);
       expect(movePath(source.key, "paddy_silo")).not.toBeNull();
     }
   });

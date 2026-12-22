@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { processKey } from "@/lib/processes";
 import { useProcesses } from "@/lib/use-processes";
 import { allowedDestinations } from "@/lib/transfer-rules";
+import { isGodownKind } from "@/lib/storage-moves";
 import { useTransferRules } from "@/lib/use-transfer-rules";
 import { useEffect, useMemo, useState, useLayoutEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -742,7 +743,7 @@ function PlantPage() {
 
   const { data: godowns } = useQuery({
     queryKey: ["storage-godowns"],
-    queryFn: async () => (await supabase.from("storage_places").select("id, name, quantity, capacity, type").eq("type", "godown_silos").order("name")).data ?? [],
+    queryFn: async () => (await supabase.from("storage_places").select("id, name, quantity, capacity, type").in("type", ["godown", "godown_silos"]).order("name")).data ?? [],
   });
 
   const plantBatchNumberBySessionId = useMemo(
@@ -1118,7 +1119,7 @@ function PlantPage() {
           ? "Paddy Silo"
           : silo?.type === "mill_paddy_silo"
             ? "Mill Paddy Silo"
-            : silo?.type === "godown_silos"
+            : isGodownKind(silo?.type)
               ? "Godown Silo"
               : "Cooker";
         return {
@@ -3054,7 +3055,7 @@ function PlantPage() {
         const currentQty = Number(targetResult.data?.quantity ?? 0);
         const targetCapacity = targetResult.data?.capacity;
         const targetType = targetResult.data?.type;
-        const isGodown = targetType === "godown_silos";
+        const isGodown = isGodownKind(targetType);
         if (targetCapacity != null && currentQty + qty > Number(targetCapacity)) {
           throw new Error(t("Target does not have enough remaining capacity to unload this quantity"));
         }
@@ -5260,7 +5261,7 @@ function PlantPage() {
                       .map((targetId: string) => allUnloadDestinations.find((dest) => String(dest.id) === String(targetId)))
                       .filter(Boolean) as any[];
                     const selectedTarget = selectedTargets[0] || null;
-                    const isGodownTarget = selectedTarget?.type === "godown_silos";
+                    const isGodownTarget = isGodownKind(selectedTarget?.type);
                     const targetQuantities = unloadTargetQuantities[batchId] || {};
                     const godownLots = isGodownTarget
                       ? (godownLotInventory ?? []).filter((lot: any) => String(lot.godown_id) === String(selectedTarget?.id))
@@ -5717,7 +5718,7 @@ function PlantPage() {
                         }
                         return sum;
                       }, 0);
-                      const destType = dest.type === "paddy_silo" ? "Paddy Silo" : dest.type === "mill_paddy_silo" ? "Mill Paddy Silo" : dest.type === "godown_silos" ? "Godown Silo" : "Cooker";
+                      const destType = dest.type === "paddy_silo" ? "Paddy Silo" : dest.type === "mill_paddy_silo" ? "Mill Paddy Silo" : isGodownKind(dest.type) ? "Godown Silo" : "Cooker";
                       const availableCapacity = dest.capacity != null ? Math.max(0, Number(dest.capacity) - Number(dest.quantity || 0)) : undefined;
                       
                       return (
@@ -5774,7 +5775,7 @@ function PlantPage() {
                           // Build allocations for regular destinations
                           const godownTargetId = selectedDestinationIds.find(
                             (targetId: string) =>
-                              allUnloadDestinations.find((dest: any) => String(dest.id) === String(targetId))?.type === "godown_silos",
+                              isGodownKind(allUnloadDestinations.find((dest: any) => String(dest.id) === String(targetId))?.type),
                           ) ?? null;
                           const regularAllocations = selectedDestinationIds
                             .filter((targetId: string) => targetId !== godownTargetId)

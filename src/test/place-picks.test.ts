@@ -20,6 +20,7 @@ describe("the places Sales and Issue to Production may use", () => {
 
   it("offers every kind of container for Issue to Production", () => {
     expect(placePickKinds("issue_to_production")).toEqual([
+      "godown",
       "paddy_silo",
       "mill_paddy_silo",
       "godown_silos",
@@ -35,11 +36,12 @@ describe("the places Sales and Issue to Production may use", () => {
     expect(pickedPlaces(picks.issue_to_production, places).map((place) => place.id)).toEqual(["g1", "d1"]);
   });
 
-  it("never lets Sales load straight from a machine", () => {
+  it("lets Sales load from every kind of place, godowns and machines included, never a batti or polisher", () => {
+    expect(placePickKinds("sales")).toEqual(placePickKinds("issue_to_production"));
     const picks = resolvePlacePicks([
-      { source_type: "sales", destination_types: ["dryer", "paddy_silo"], excluded_ids: [] },
+      { source_type: "sales", destination_types: ["dryer", "godown", "batti", "polisher"], excluded_ids: [] },
     ]);
-    expect(picks.sales.types).toEqual(["paddy_silo"]);
+    expect(picks.sales.types).toEqual(["godown", "dryer"]);
   });
 
   it("shows exactly the units left in a picked kind", () => {

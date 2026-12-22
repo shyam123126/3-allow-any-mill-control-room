@@ -22,6 +22,13 @@
       "when": 1797938731687,
       "tag": "0002_pick_sales_and_issue_places",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797940131426,
+      "tag": "0003_godowns_and_sales_from_any_place",
+      "breakpoints": true
     }
   ]
 }

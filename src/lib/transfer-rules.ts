@@ -7,6 +7,12 @@
 
 export const TRANSFER_SOURCES = [
   {
+    key: "godown",
+    title: "Godowns",
+    where: "Silos — Unload / Transfer, and Plant — Issue to Dryer, Cooker and Boiler",
+    destinations: [],
+  },
+  {
     key: "paddy_silo",
     title: "Paddy silos",
     where: "Silos — Unload / Transfer, and Plant — Issue to Dryer, Cooker and Boiler",
@@ -60,6 +66,7 @@ export type TransferSource = (typeof TRANSFER_SOURCES)[number];
 export type TransferSourceKey = TransferSource["key"];
 
 export const PLACE_TYPE_LABELS: Record<string, string> = {
+  godown: "Godowns",
   paddy_silo: "Paddy silos",
   mill_paddy_silo: "Mill paddy silos",
   godown_silos: "Godown silos",

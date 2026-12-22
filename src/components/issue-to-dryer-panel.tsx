@@ -24,7 +24,7 @@ import { RouteNotice } from "@/components/route-notice";
 import { useRouteNotices } from "@/lib/use-route-notices";
 import { dryerSourceAllocations, newDryingSessionId } from "@/lib/dryer-issue";
 import { destinationsForAll, sourcesIntoAny } from "@/lib/transfer-rules";
-import { isRiceKind, PLACE_KIND_LABELS, STORAGE_KINDS, storageEntries } from "@/lib/storage-moves";
+import { isGodownKind, isRiceKind, PLACE_KIND_LABELS, STORAGE_KINDS, storageEntries } from "@/lib/storage-moves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
 import { useTransferRules } from "@/lib/use-transfer-rules";
 import { useMismatchGuard } from "@/components/grain-mismatch-guard";
@@ -359,7 +359,7 @@ export function IssueToDryerPanel() {
   );
   const siloInventory = (siloId: string) => {
     const silo: any = (silos as any[]).find((item: any) => String(item.id) === String(siloId));
-    return silo && (isRiceKind(silo.type) || silo.type === "godown_silos")
+    return silo && (isRiceKind(silo.type) || isGodownKind(silo.type))
       ? storageEntries(silo, { ...riceRecords, dryingEvents: events })
       : buildPaddyEntries(siloId, issuedBatches, events);
   };

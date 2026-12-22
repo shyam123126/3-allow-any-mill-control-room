@@ -4,6 +4,8 @@
 // every screen offers the same movements and records them the same way.
 
 import {
+  buildCookerEntries,
+  buildCurrentDryerEntries,
   buildFinalRiceEntries,
   buildGodownEntries,
   buildMillPaddyEntries,
@@ -14,6 +16,7 @@ import {
 
 /** Containers that only hold grain. */
 export const STORAGE_KINDS = [
+  "godown",
   "paddy_silo",
   "mill_paddy_silo",
   "godown_silos",
@@ -25,6 +28,7 @@ export const MACHINE_KINDS = ["dryer", "cooker", "boiler"] as const;
 
 /** One container of each kind, as shown on its card. */
 export const PLACE_KIND_LABELS: Record<string, string> = {
+  godown: "Godown",
   paddy_silo: "Paddy Silo",
   mill_paddy_silo: "Mill Paddy Silo",
   godown_silos: "Godown Silo",
@@ -38,6 +42,11 @@ export const PLACE_KIND_LABELS: Record<string, string> = {
 /** The storage kinds whose lots come from production and polishing records. */
 export function isRiceKind(type: unknown): boolean {
   return type === "rice_silo" || type === "final_rice_silo";
+}
+
+/** A godown and a godown silo keep their grain the same way, by lot. */
+export function isGodownKind(type: unknown): boolean {
+  return type === "godown" || type === "godown_silos";
 }
 
 export function isStorageKind(type: unknown): boolean {
@@ -92,7 +101,7 @@ export function storageEntries(
       ? buildPaddyEntries(id, [...(records.issued ?? [])], events)
       : silo.type === "mill_paddy_silo"
         ? buildMillPaddyEntries(id, events)
-        : silo.type === "godown_silos"
+        : isGodownKind(silo.type)
           ? buildGodownEntries(id, events)
           : silo.type === "rice_silo"
             ? buildRiceEntries(
@@ -108,6 +117,42 @@ export function storageEntries(
   return [...entries].sort(
     (a, b) => new Date(a.loadedAt || 0).getTime() - new Date(b.loadedAt || 0).getTime(),
   );
+}
+
+/**
+ * What a place of any kind holds right now, oldest first. A dryer, cooker or boiler never
+ * lists more than it holds, and what its batch records do not cover shows as one unnamed lot.
+ */
+export function placeEntries(
+  place: { id: unknown; type?: unknown; quantity?: unknown },
+  records: StorageRecords,
+): InventoryEntry[] {
+  if (!isMachineKind(place.type)) return storageEntries(place, records);
+  const id = String(place.id);
+  const events = [...(records.dryingEvents ?? [])];
+  const total = Math.max(0, Number(place.quantity || 0));
+  const built =
+    place.type === "dryer" ? buildCurrentDryerEntries(id, total, events) : buildCookerEntries(id, events);
+  let left = total;
+  const entries: InventoryEntry[] = [];
+  for (const entry of built) {
+    if (left <= 0.0001) break;
+    const quantity = Math.min(left, Number(entry.quantity || 0));
+    if (quantity <= 0) continue;
+    entries.push({ ...entry, quantity: Number(quantity.toFixed(3)) });
+    left -= quantity;
+  }
+  if (left > 0.0001)
+    entries.push({
+      id: `${id}-contents`,
+      lotNumber: "—",
+      variety: "—",
+      quantity: Number(left.toFixed(3)),
+      processStage: "—",
+      sourceLabel: "—",
+      movementHistory: [],
+    });
+  return entries;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

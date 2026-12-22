@@ -16,9 +16,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StorageActivityCard } from "@/components/storage-activity-card";
 import { toast } from "sonner";
 import { inr, qtl, ton, fmtDate, fmtAmount } from "@/lib/format";
-import { PLACE_KIND_LABELS, storageEntries } from "@/lib/storage-moves";
+import { PLACE_KIND_LABELS, placeEntries } from "@/lib/storage-moves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
-import { useSellUnpolishedRice } from "@/lib/use-rice-sales-settings";
 import { SELLABLE_PLACE_KINDS, allocateSaleLots, saleLotLabel, sellableRiceLots } from "@/lib/rice-sales";
 import { isPlacePicked } from "@/lib/place-picks";
 import { usePlacePick } from "@/lib/use-place-picks";
@@ -89,7 +88,6 @@ function Sales() {
   });
   const { data: agencies } = useQuery({ queryKey: ["govt-agencies"], queryFn: async () => (await supabaseAny.from("govt_agencies").select("*").order("name")).data ?? [] });
   // Rice can be loaded from wherever it is kept; Settings picks which places are offered.
-  const allowUnpolished = useSellUnpolishedRice();
   const salesPick = usePlacePick("sales");
   const riceRecords = useRiceLotRecords(true);
   const { data: ricePlaces, isLoading: finalRiceAvailabilityLoading } = useQuery<any[]>({
@@ -116,6 +114,25 @@ function Sales() {
         .select("id, qty, status, dryer_id, paddy_silo_id, unload_silo_id, created_at, unloaded_at, process, variety, process_done, rice_stage, issued_group_key, plant_batch_id, dried_plant_batch_id, cooked_plant_batch_id, paddy_issued_for_production_id")
         .in("status", ["unloaded", "issued_to_production", "sold"])
         .or(`paddy_silo_id.in.(${ids}),unload_silo_id.in.(${ids})`)
+        .order("created_at", { ascending: false });
+      if (res.error) throw res.error;
+      return res.data ?? [];
+    },
+  });
+  // What each dryer is holding right now.
+  const dryerIds = useMemo(
+    () => (ricePlaces ?? []).filter((place: any) => place.type === "dryer").map((place: any) => String(place.id)),
+    [ricePlaces],
+  );
+  const { data: dryerLoads } = useQuery<any[]>({
+    queryKey: ["sales-dryer-loads", dryerIds],
+    enabled: dryerIds.length > 0,
+    queryFn: async () => {
+      const res = await supabaseAny
+        .from("drying_events")
+        .select("id, qty, status, dryer_id, paddy_silo_id, unload_silo_id, created_at, unloaded_at, process, variety, issued_group_key")
+        .in("status", ["issued", "unloaded"])
+        .in("dryer_id", dryerIds)
         .order("created_at", { ascending: false });
       if (res.error) throw res.error;
       return res.data ?? [];
@@ -185,12 +202,14 @@ function Sales() {
       .map((place: any) => ({
         place,
         entries: sellableRiceLots(
-          storageEntries(place, { ...riceRecords, dryingEvents: riceMovements ?? [] }),
-          allowUnpolished,
+          placeEntries(place, {
+            ...riceRecords,
+            dryingEvents: place.type === "dryer" ? (dryerLoads ?? []) : (riceMovements ?? []),
+          }),
         ),
       }))
       .filter((option: any) => option.entries.length > 0);
-  }, [ricePlaces, riceRecords, riceMovements, allowUnpolished, salesPick]);
+  }, [ricePlaces, riceRecords, riceMovements, dryerLoads, salesPick]);
   const selectedSource = useMemo(
     () => finalRiceSiloOptions.find((option: any) => String(option.place.id) === String(selectedFinalRiceSiloId)) ?? null,
     [finalRiceSiloOptions, selectedFinalRiceSiloId],
@@ -587,7 +606,7 @@ function Sales() {
                       })}
                     </div>
                   ) : (
-                    <div className="rounded-md border border-muted p-3 text-sm text-muted-foreground">{allowUnpolished ? t('No rice in stock to sell') : t('No finished rice in stock to sell')}</div>
+                    <div className="rounded-md border border-muted p-3 text-sm text-muted-foreground">{t('Nothing in stock to sell in the places chosen in Settings')}</div>
                   )}
                   <div className="text-xs text-muted-foreground">{t('Every place holding rice that can be sold is listed. The load takes the oldest rice in the chosen place first.')}</div>
                 </div>

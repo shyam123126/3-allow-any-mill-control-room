@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildFinalRiceEntries, buildGodownEntries, type InventoryEntry } from "@/lib/inventory";
 import { allocateSaleLots, sellableRiceLots } from "@/lib/rice-sales";
-import { siloTransferKinds, storageMoveLots } from "@/lib/storage-moves";
+import { movePath, placeEntries, siloTransferKinds, storageEntries, storageMoveLots } from "@/lib/storage-moves";
 import { DESTINATION_TYPES } from "@/lib/transfer-rules";
 
 const lot = (over: Partial<InventoryEntry>): InventoryEntry => ({
@@ -39,7 +39,7 @@ const moveToGodown = {
 
 describe("selling rice from wherever it is kept", () => {
   it("offers finished rice that was moved into a godown silo", () => {
-    const godown = sellableRiceLots(buildGodownEntries("godown-1", [moveToGodown]), false);
+    const godown = sellableRiceLots(buildGodownEntries("godown-1", [moveToGodown]));
     expect(godown.map((entry) => entry.quantity)).toEqual([40]);
     expect(godown[0]?.riceStage).toBe("finished");
   });
@@ -57,10 +57,26 @@ describe("selling rice from wherever it is kept", () => {
     expect(lots.map((entry) => entry.rice_stage)).toEqual(["finished"]);
   });
 
-  it("offers unpolished rice only when Settings allows it", () => {
-    const entries = [lot({ id: "a", riceStage: "unpolished" }), lot({ id: "b", riceStage: "finished" }), lot({ id: "c" })];
-    expect(sellableRiceLots(entries, false).map((entry) => entry.id)).toEqual(["b"]);
-    expect(sellableRiceLots(entries, true).map((entry) => entry.id)).toEqual(["a", "b"]);
+  it("offers whatever an allowed place holds, polished or not", () => {
+    const entries = [lot({ id: "a", riceStage: "unpolished" }), lot({ id: "b", riceStage: "finished" }), lot({ id: "c" }), lot({ id: "d", quantity: 0 })];
+    expect(sellableRiceLots(entries).map((entry) => entry.id)).toEqual(["a", "b", "c"]);
+    expect(allocateSaleLots(entries, 30)?.map((entry) => entry.rice_stage)).toEqual(["unpolished", "finished", null]);
+  });
+
+  it("treats a godown like a godown silo", () => {
+    expect(storageEntries({ id: "godown-1", type: "godown" }, { dryingEvents: [moveToGodown] }).map((entry) => entry.quantity)).toEqual([40]);
+    expect(movePath("godown", "cooker")).toBe("cooker_issue");
+    expect(movePath("dryer", "godown")).toBe("dryer_unload");
+  });
+
+  it("offers all a dryer, cooker or boiler holds, and never more", () => {
+    const empty = placeEntries({ id: "c1", type: "cooker", quantity: 0 }, { dryingEvents: [] });
+    expect(empty).toEqual([]);
+    const cooker = placeEntries({ id: "c1", type: "cooker", quantity: 12 }, { dryingEvents: [] });
+    expect(cooker.map((entry) => entry.quantity)).toEqual([12]);
+    const dryerLoad = { id: "e1", status: "issued", dryer_id: "d1", qty: 50, created_at: "2026-01-02T00:00:00Z", issued_group_key: "IB 7" };
+    const dryer = placeEntries({ id: "d1", type: "dryer", quantity: 30 }, { dryingEvents: [dryerLoad] });
+    expect(dryer.reduce((sum, entry) => sum + entry.quantity, 0)).toBe(30);
   });
 
   it("takes a load from the oldest lots first and refuses more than is there", () => {

@@ -77,6 +77,7 @@ import { dryerSourceAllocations, newDryingSessionId, planDryerUnload } from "@/l
 import { allowedDestinations, DESTINATION_TYPES } from "@/lib/transfer-rules";
 import { useTransferRules } from "@/lib/use-transfer-rules";
 import {
+  isGodownKind,
   isStorageKind,
   movePath,
   siloTransferKinds as transferKindsFor,
@@ -90,6 +91,7 @@ const SILO_TYPES = [
   { key: "dryer", label: "Dryers" },
   { key: "cooker", label: "Cookers" },
   { key: "boiler", label: "Boilers" },
+  { key: "godown", label: "Godowns" },
   { key: "godown_silos", label: "Godown Silos" },
   { key: "rice_silo", label: "Rice Silo" },
   { key: "final_rice_silo", label: "Final Rice Silos" },
@@ -101,6 +103,7 @@ const TYPE_LABELS: Record<string, string> = {
   dryer: "Dryer",
   cooker: "Cooker",
   boiler: "Boiler",
+  godown: "Godown",
   godown_silos: "Godown Silo",
   rice_silo: "Rice Silo",
   final_rice_silo: "Final Rice Silos",
@@ -605,7 +608,7 @@ function siloTransferKinds(sourceType: string | null | undefined): string[] {
   return transferKindsFor(sourceType, DESTINATION_TYPES);
 }
 /** A source that must name where its grain goes; the others may also leave the mill's stock. */
-const NEEDS_DESTINATION = ["paddy_silo", "godown_silos", "rice_silo", "dryer", "cooker", "boiler"];
+const NEEDS_DESTINATION = ["paddy_silo", "godown", "godown_silos", "rice_silo", "dryer", "cooker", "boiler"];
 
 export const Route = createFileRoute("/_authenticated/silos")({
   head: () => ({ meta: [{ title: "Silos — Rice Mill Ops" }] }),
@@ -697,7 +700,7 @@ function Page() {
         });
         if (availability.error) throw availability.error;
       }
-      if (sourceCurrentQty < qtyValue && sourceSilo.type !== "godown_silos")
+      if (sourceCurrentQty < qtyValue && !isGodownKind(sourceSilo.type))
         throw new Error(t("Selected silo does not have enough inventory to transfer"));
 
       const destinationSilo = String(destinationId || "").trim()
@@ -1506,7 +1509,7 @@ function Page() {
 
   const silosWithDerivedQty = useMemo(() => {
     return (silos ?? []).map((silo: StorageSilo) => {
-      if (silo.type === "godown_silos") {
+      if (isGodownKind(silo.type)) {
         const totalGodownQty = (godownLotInventory ?? [])
           .filter((lot: any) => String(lot.godown_id) === String(silo.id))
           .reduce((sum: number, lot: any) => sum + Number(lot.quantity_qtl || 0), 0);
@@ -1682,7 +1685,7 @@ function Page() {
       if (silo.type === "dryer")
         return buildCurrentDryerEntries(silo.id, Number(silo.quantity || 0), dryingEvents ?? []);
       if (isCookerLikeType(silo.type)) return buildCookerEntries(silo.id, dryingEvents ?? []);
-      if (silo.type === "godown_silos")
+      if (isGodownKind(silo.type))
         return (godownLotInventory ?? [])
           .filter((lot: any) => String(lot.godown_id) === String(silo.id))
           .map((lot: any) => ({
@@ -1734,7 +1737,7 @@ function Page() {
         return buildMillPaddyHistoryEntries(silo.id, dryingEvents ?? []);
       if (silo.type === "dryer") return buildDryerHistoryEntries(silo.id, dryingEvents ?? []);
       if (isCookerLikeType(silo.type)) return buildCookerHistoryEntries(silo.id, dryingEvents ?? []);
-      if (silo.type === "godown_silos")
+      if (isGodownKind(silo.type))
         return (godownLotInventory ?? [])
           .filter((lot: any) => String(lot.godown_id) === String(silo.id))
           .map((lot: any) => ({
@@ -1942,7 +1945,7 @@ function Page() {
       return attachAnalysis(buildCookerEntries(selectedSilo.id, dryingEvents ?? []));
     }
 
-    if (selectedSilo.type === "godown_silos") {
+    if (isGodownKind(selectedSilo.type)) {
       return (godownLotInventory ?? [])
         .filter((lot: any) => String(lot.godown_id) === String(selectedSilo.id))
         .map((lot: any) => ({
@@ -2021,7 +2024,7 @@ function Page() {
       return buildCookerHistoryEntries(selectedSilo.id, dryingEvents ?? []);
     }
 
-    if (selectedSilo.type === "godown_silos") {
+    if (isGodownKind(selectedSilo.type)) {
       return (godownLotInventory ?? [])
         .filter((lot: any) => String(lot.godown_id) === String(selectedSilo.id))
         .map((lot: any) => ({
@@ -3030,7 +3033,7 @@ function Page() {
                             }
                             if (isCookerLikeType(silo.type))
                               return buildCookerEntries(silo.id, dryingEvents ?? []);
-                            if (silo.type === "godown_silos")
+                            if (isGodownKind(silo.type))
                               return (godownLotInventory ?? [])
                                 .filter((lot: any) => String(lot.godown_id) === String(silo.id))
                                 .map((lot: any) => ({
@@ -3079,7 +3082,7 @@ function Page() {
                               return buildDryerHistoryEntries(silo.id, dryingEvents ?? []);
                             if (isCookerLikeType(silo.type))
                               return buildCookerHistoryEntries(silo.id, dryingEvents ?? []);
-                            if (silo.type === "godown_silos")
+                            if (isGodownKind(silo.type))
                               return (godownLotInventory ?? [])
                                 .filter((lot: any) => String(lot.godown_id) === String(silo.id))
                                 .map((lot: any) => ({

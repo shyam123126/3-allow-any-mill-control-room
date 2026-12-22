@@ -12,9 +12,9 @@ export const PLACE_PICKS = [
     key: "sales",
     title: "Sales — Loaded from",
     where: "Sales — the places a load can be taken from",
-    kinds: [...STORAGE_KINDS] as string[],
+    kinds: [...STORAGE_KINDS, ...MACHINE_KINDS] as string[],
     defaults: ["godown_silos", "rice_silo", "final_rice_silo"],
-    note: "Sales offers the rice kept in these places. Dryers, cookers and boilers are not listed: unload them into a silo first.",
+    note: "Sales offers whatever is kept in these places, also straight from a dryer, cooker or boiler.",
   },
   {
     key: "issue_to_production",

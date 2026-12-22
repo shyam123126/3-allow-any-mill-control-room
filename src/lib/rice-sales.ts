@@ -1,34 +1,22 @@
-// Selling rice out of storage. Rice can be sold from any silo it is kept in; which silos
-// Sales offers is picked in Settings (`place-picks.ts`). A lot is "finished" once it has been polished and stays so
-// when it moves between silos; whether "unpolished" rice may be sold is a Settings switch.
+// Selling out of storage. A load can be taken from any kind of place, machines included;
+// which places Sales offers is picked in Settings (`place-picks.ts`), and whatever is kept
+// in an offered place can be sold.
 
 import type { InventoryEntry } from "./inventory";
+import { MACHINE_KINDS, STORAGE_KINDS } from "./storage-moves";
 
-/** The kinds of container a sales load can be taken from; Settings picks which are offered. */
-export const SELLABLE_PLACE_KINDS = [
-  "paddy_silo",
-  "mill_paddy_silo",
-  "godown_silos",
-  "rice_silo",
-  "final_rice_silo",
-] as const;
+/** The kinds of place a sales load can be taken from; Settings picks which are offered. */
+export const SELLABLE_PLACE_KINDS: readonly string[] = [...STORAGE_KINDS, ...MACHINE_KINDS];
 
-/** The lots in a container that may be sold, oldest first as given. */
-export function sellableRiceLots(
-  entries: readonly InventoryEntry[],
-  allowUnpolished: boolean,
-): InventoryEntry[] {
-  return entries.filter(
-    (entry) =>
-      Number(entry.quantity || 0) > 0.0001 &&
-      (entry.riceStage === "finished" || (allowUnpolished && entry.riceStage === "unpolished")),
-  );
+/** The lots in a place that can be sold, in the order given. */
+export function sellableRiceLots(entries: readonly InventoryEntry[]): InventoryEntry[] {
+  return entries.filter((entry) => Number(entry.quantity || 0) > 0.0001);
 }
 
 /** The name a lot is listed and filtered under in Sales. */
 export function saleLotLabel(entry: InventoryEntry): string {
   const label = String(entry.sourceLabel || "").trim();
-  if (label && !["Polishing batch", "Production run", "Drying batch"].includes(label)) return label;
+  if (label && !["Polishing batch", "Production run", "Drying batch", "Current drying batch"].includes(label)) return label;
   const lot = String(entry.lotNumber || "").trim();
   return lot && lot !== "—" ? lot : "—";
 }
@@ -38,7 +26,7 @@ export type SaleLot = {
   batch_name: string | null;
   variety: string | null;
   process: string | null;
-  rice_stage: "finished" | "unpolished";
+  rice_stage: "finished" | "unpolished" | null;
   destination_id: string | null;
 };
 
@@ -57,7 +45,6 @@ export function allocateSaleLots(
   const lots: SaleLot[] = [];
   for (const entry of entries) {
     if (remaining <= 0.0001) break;
-    if (entry.riceStage !== "finished" && entry.riceStage !== "unpolished") continue;
     const take = Number(Math.min(remaining, Number(entry.quantity || 0)).toFixed(3));
     if (take <= 0) continue;
     lots.push({
@@ -65,7 +52,7 @@ export function allocateSaleLots(
       batch_name: textOrNull(saleLotLabel(entry)),
       variety: textOrNull(entry.variety),
       process: textOrNull(entry.processStage),
-      rice_stage: entry.riceStage,
+      rice_stage: entry.riceStage ?? null,
       destination_id: entry.destinationId ?? null,
     });
     remaining = Number((remaining - take).toFixed(3));

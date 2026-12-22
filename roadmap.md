@@ -54,12 +54,12 @@ Pending Unloads has an optional Rate / qtl box (carried from New Paddy Intake) w
 
 ## Selling rice and unloading from Silos (22 Dec 2026)
 
-Built: cookers and boilers unload from the Silos tab (completed in Plant); Sales loads rice from final rice silos, rice silos and godown silos with "Loaded from" on every record; Settings has a switch for selling unpolished rice, and two lists like Allowed destinations: the places Sales may load from (any silo, down to single units) and the places Issue to Production may load into (every kind, machines included).
+Built: cookers and boilers unload from the Silos tab (completed in Plant); Sales loads from any place chosen in Settings with "Loaded from" on every record; Settings has two lists like Allowed destinations: the places Sales may load from and the places Issue to Production may load into. Every list (and Allowed destinations) offers Godowns, all silos, dryers, cookers and boilers, never Batti or Polisher. The "Sell unpolished rice" switch was removed: whatever is in an allowed place can be sold. Godowns have their own tab in Silos and work like godown silos.
 
 - [ ] Try each of these while signed in with real stock — none could be exercised here (no account or stock in this copy).
-- [ ] To sell finished rice from a godown silo, first allow Final rice silos → Godown silos in Settings, then move it there from Silos.
-- [ ] The plain "Godown" used at paddy intake is not a place rice can be moved into or sold from yet.
+- [ ] To move rice into a godown or godown silo, first allow that destination in Settings — Allowed destinations.
+- [ ] Paddy put in a Godown at intake is still counted as an intake batch, so it does not show as a lot to sell or move from the Godown until it has been moved there from another place.
 - [ ] A load started in Sales is still kept only on the device that started it.
 - [ ] VAPID_KEY_SEED and PUSH_CRON_SECRET still need new values in this copy before alarm notifications work.
 - [ ] Issue to Production into a dryer, cooker or boiler: check once that the load shows in Plant as ready to start after Complete.
-- [ ] Sales cannot load straight from a dryer, cooker or boiler; it must be unloaded into a silo first.
+- [ ] A sale loaded straight from a dryer, cooker or boiler lowers what the machine holds, but a batch running in it keeps its original quantity in Plant — check once with a real load.

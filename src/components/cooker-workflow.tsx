@@ -32,7 +32,7 @@ import { RouteNotice } from "@/components/route-notice";
 import { useRouteNotices } from "@/lib/use-route-notices";
 import { isDestinationAllowed } from "@/lib/transfer-rules";
 import { useTransferRules } from "@/lib/use-transfer-rules";
-import { isRiceKind, PLACE_KIND_LABELS, STORAGE_KINDS, storageEntries } from "@/lib/storage-moves";
+import { isGodownKind, isRiceKind, PLACE_KIND_LABELS, STORAGE_KINDS, storageEntries } from "@/lib/storage-moves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
 import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch-guard";
 import { buildPaddyEntries } from "@/lib/inventory";
@@ -1549,6 +1549,7 @@ export function CookerWorkflow({
           .in("type", [
             "paddy_silo",
             "mill_paddy_silo",
+            "godown",
             "godown_silos",
             "dryer",
             "cooker",
@@ -1658,7 +1659,7 @@ export function CookerWorkflow({
     const place: any = [...(silos as any[]), ...(destinations as any[])].find(
       (item: any) => String(item.id) === String(siloId),
     );
-    return place && (isRiceKind(place.type) || place.type === "godown_silos")
+    return place && (isRiceKind(place.type) || isGodownKind(place.type))
       ? storageEntries(place, { ...riceRecords, dryingEvents: dryerUnloadEvents })
       : buildPaddyEntries(siloId, batches, dryerUnloadEvents);
   };
@@ -4130,7 +4131,7 @@ export function CookerWorkflow({
                                   (unloadDestinationCategory === "mill_paddy" &&
                                     destination.type === "mill_paddy_silo") ||
                                   (unloadDestinationCategory === "godown_silo" &&
-                                    destination.type === "godown_silos") ||
+                                    isGodownKind(destination.type)) ||
                                   (unloadDestinationCategory === "dryer" &&
                                     destination.type === "dryer") ||
                                   (unloadDestinationCategory === "cooker" &&
@@ -4138,7 +4139,7 @@ export function CookerWorkflow({
                                   (unloadDestinationCategory === "boiler" &&
                                     destination.type === "boiler") ||
                                   (unloadDestinationCategory === "godown" &&
-                                    destination.type === "godown_silos") ||
+                                    isGodownKind(destination.type)) ||
                                   (unloadDestinationCategory === "rice" &&
                                     destination.type === "rice_silo") ||
                                   (unloadDestinationCategory === "final_rice" &&
@@ -4219,7 +4220,7 @@ export function CookerWorkflow({
                                     }}
                                     viewMode="graphics"
                                     siloGraphicType={
-                                      destination.type === "godown_silos"
+                                      isGodownKind(destination.type)
                                         ? "godown"
                                         : destination.type === "cooker" || destination.type === "boiler"
                                           ? destination.type
