@@ -15,7 +15,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { parseRate, pendingUnloadPrefill, unloadAmount } from "@/lib/intake-deduction";
+import {
+  deductionKgFromPct,
+  fillDeductionFromPct,
+  parseRate,
+  pendingUnloadPrefill,
+  unloadAmount,
+} from "@/lib/intake-deduction";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -1935,7 +1941,12 @@ function Intake() {
                       : undefined,
                   );
                   setUnloadDrafts((drafts) => ({ ...drafts, [item.id]: picked }));
-                  setCompleteForm(picked.form);
+                  // A draft can hold a deduction % without its quantity; work it out again.
+                  const openNetKg = Math.max(
+                    0,
+                    tonToKg(item.gross_weight_qtl) - Number(picked.form?.tare || 0),
+                  );
+                  setCompleteForm(fillDeductionFromPct(picked.form, openNetKg));
                 };
                 return (
                   <div key={item.id} className="rounded-lg border border-border p-3 mb-3">
@@ -2352,12 +2363,20 @@ function Intake() {
                                     const grossKg = pendingComplete
                                       ? tonToKg(pendingComplete.gross_weight_qtl)
                                       : 0;
+                                    // The typed % decides the quantity; fall back to the
+                                    // quantity's own share only when no % is entered.
+                                    const typedPct = Number(completeForm.deduction_pct || 0);
                                     const currentPct =
-                                      pendingPhysicalKg > 0
-                                        ? (deductionKg / pendingPhysicalKg) * 100
-                                        : 0;
+                                      typedPct > 0
+                                        ? typedPct
+                                        : pendingPhysicalKg > 0
+                                          ? (deductionKg / pendingPhysicalKg) * 100
+                                          : 0;
                                     const newPendingPhysicalKg = Math.max(0, grossKg - newTare);
-                                    const newDeduction = (currentPct / 100) * newPendingPhysicalKg;
+                                    const newDeduction = deductionKgFromPct(
+                                      currentPct,
+                                      newPendingPhysicalKg,
+                                    );
                                     setCompleteForm({
                                       ...completeForm,
                                       tare: e.target.value,
@@ -2390,11 +2409,7 @@ function Intake() {
                                   value={completeForm.deduction_pct}
                                   onChange={(e) => {
                                     const pct = e.target.value;
-                                    const pctNum = Number(pct || 0);
-                                    const qty =
-                                      pendingPhysicalKg > 0
-                                        ? (pctNum / 100) * pendingPhysicalKg
-                                        : 0;
+                                    const qty = deductionKgFromPct(pct, pendingPhysicalKg);
                                     setCompleteForm({
                                       ...completeForm,
                                       deduction_pct: pct,

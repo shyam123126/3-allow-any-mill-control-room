@@ -27,6 +27,31 @@ export function pendingUnloadPrefill(input: {
   };
 }
 
+/** Deduction quantity (kg) for a percentage of the net weight (kg). */
+export function deductionKgFromPct(
+  pct: string | number | null | undefined,
+  netKg: number | null | undefined,
+): number {
+  const share = Number(pct ?? 0);
+  const net = Number(netKg ?? 0);
+  if (!(share > 0) || !(net > 0)) return 0;
+  return Math.round((share / 100) * net * 1000) / 1000;
+}
+
+/**
+ * Keeps the deduction quantity in step with its percentage: a form that holds
+ * a percentage but no quantity (an older draft, or a tare that was briefly
+ * as large as the gross) gets the quantity worked out again.
+ */
+export function fillDeductionFromPct<T extends { deduction?: string; deduction_pct?: string }>(
+  form: T,
+  netKg: number,
+): T {
+  if (Number(form.deduction || 0) > 0) return form;
+  const qty = deductionKgFromPct(form.deduction_pct, netKg);
+  return qty > 0 ? { ...form, deduction: String(qty) } : form;
+}
+
 /** The optional rate box: blank, zero or junk means no rate yet. */
 export function parseRate(value: string | number | null | undefined): number | null {
   if (value == null || String(value).trim() === "") return null;

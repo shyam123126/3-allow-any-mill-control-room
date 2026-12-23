@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseRate, pendingUnloadPrefill, unloadAmount } from "@/lib/intake-deduction";
+import {
+  deductionKgFromPct,
+  fillDeductionFromPct,
+  parseRate,
+  pendingUnloadPrefill,
+  unloadAmount,
+} from "@/lib/intake-deduction";
 import { kgToQtl, kgToTon, tonToKg, tonToQtl } from "@/lib/format";
 
 describe("pending unload deduction prefill", () => {
@@ -19,6 +25,20 @@ describe("pending unload deduction prefill", () => {
     const result = pendingUnloadPrefill({ grossTon: 10, tareTon: 0, deductionTon: 0.05, deductionPct: null });
     expect(result.deductionKg).toBe(50);
     expect(result.deductionPct).toBe(0.5);
+  });
+});
+
+describe("deduction quantity from its percentage", () => {
+  it("takes 3% of a 10,000 kg net weight as 300 kg", () => {
+    expect(deductionKgFromPct("3", 10000)).toBe(300);
+  });
+  it("fills a missing quantity on a form that only holds the percentage", () => {
+    const form = fillDeductionFromPct({ deduction: "0", deduction_pct: "3" }, 10000);
+    expect(form.deduction).toBe("300");
+  });
+  it("leaves a quantity the operator typed alone", () => {
+    const form = fillDeductionFromPct({ deduction: "120", deduction_pct: "3" }, 10000);
+    expect(form.deduction).toBe("120");
   });
 });
 
