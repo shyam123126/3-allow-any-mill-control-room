@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
+import { ActiveTransferAdjustments, AdjustmentLines } from "@/components/transfer-adjustments";
 import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { processKey } from "@/lib/processes";
 import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch-guard";
 import { useProcesses } from "@/lib/use-processes";
-import { useState, useMemo, useEffect } from "react";
+import { Fragment, useState, useMemo, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
@@ -196,6 +196,50 @@ function Production() {
       return data ?? [];
     },
   });
+
+  // Deductions and additions recorded when each issue's silos finished loading.
+  const { data: issueAdjustments } = useQuery({
+    queryKey: ["transfer-adjustments", "issue_to_production", "applied"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("transfer_adjustments")
+        .select("id, workflow_id, destination_place_id, direction, reason, quantity, base_quantity, received_quantity")
+        .eq("workflow_type", "issue_to_production")
+        .eq("status", "applied")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .limit(1000);
+      if (error) throw error;
+      const rows = (data ?? []) as any[];
+      const placeIds = Array.from(new Set(rows.map((row) => String(row.destination_place_id)).filter(Boolean)));
+      const names = new Map<string, string>();
+      if (placeIds.length > 0) {
+        const { data: places } = await supabase.from("storage_places").select("id, name").in("id", placeIds);
+        for (const place of (places ?? []) as any[]) names.set(String(place.id), String(place.name));
+      }
+      const byIssue = new Map<string, any[]>();
+      for (const row of rows) {
+        const key = String(row.workflow_id);
+        const list = byIssue.get(key) ?? [];
+        list.push({ ...row, destination: names.get(String(row.destination_place_id)) ?? null });
+        byIssue.set(key, list);
+      }
+      return byIssue;
+    },
+  });
+  const adjustmentsOfIssue = (issueId: unknown): any[] => issueAdjustments?.get(String(issueId)) ?? [];
+  const issueAdjustmentRow = (issueId: unknown) => {
+    const rows = adjustmentsOfIssue(issueId);
+    if (rows.length === 0) return null;
+    return (
+      <TableRow className="hover:bg-transparent" data-testid="issue-adjustments">
+        <TableCell colSpan={8} className="pt-0 pb-3">
+          <div className="text-xs font-medium text-muted-foreground mb-1">{t("Deductions and additions")}</div>
+          <AdjustmentLines rows={rows} />
+        </TableCell>
+      </TableRow>
+    );
+  };
 
   const { data: battis } = useQuery({
     queryKey: ["storage-battis"],
@@ -920,7 +964,8 @@ function Production() {
                 const remaining = Number(ip.issued_qty || 0) - Number(ip.used_qty || 0);
                 const issuedBatchLabel = ip.issue_name || ip.paddy_batches?.batch_number || "—";
                 return (
-                  <TableRow key={ip.id}>
+                  <Fragment key={ip.id}>
+                  <TableRow className={adjustmentsOfIssue(ip.id).length > 0 ? "border-b-0" : undefined}>
                     <TableCell className="font-mono text-sm">{issuedBatchLabel}</TableCell>
                     <TableCell className="text-sm">{ip.paddy_batches?.owner_name}</TableCell>
                     <TableCell>
@@ -934,6 +979,8 @@ function Production() {
                     <TableCell className="text-right font-mono text-sm">{qtl(ip.used_qty || 0)}</TableCell>
                     <TableCell className={`text-right font-mono text-sm ${remaining > 0 ? "text-green-600" : "text-gray-400"}`}>{qtl(remaining)}</TableCell>
                   </TableRow>
+                  {issueAdjustmentRow(ip.id)}
+                  </Fragment>
                 );
               })}
             </TableBody>
@@ -1280,6 +1327,7 @@ function Production() {
                                 if (loadingError) throw loadingError;
                                 toast.success(t("Marked as holding"));
                                 qc.invalidateQueries({ queryKey: ["paddy-silo-loading"], refetchType: "all" });
+                                qc.invalidateQueries({ queryKey: ["transfer-adjustments"] });
                                 qc.invalidateQueries({ queryKey: ["storage-paddy-silos"], refetchType: "all" });
                                 qc.invalidateQueries({ queryKey: ["storage-paddy-silos-issue"], refetchType: "all" });
                                 qc.invalidateQueries({ queryKey: ["storage-places"], refetchType: "all" });
@@ -1338,7 +1386,8 @@ function Production() {
               const remaining = Number(ip.issued_qty || 0) - Number(ip.used_qty || 0);
               const issuedBatchLabel = ip.issue_name || ip.paddy_batches?.batch_number || "—";
               return (
-                <TableRow key={ip.id}>
+                <Fragment key={ip.id}>
+                <TableRow className={adjustmentsOfIssue(ip.id).length > 0 ? "border-b-0" : undefined}>
                   <TableCell className="font-mono text-sm">{issuedBatchLabel}</TableCell>
                   <TableCell className="text-sm">{ip.paddy_batches?.owner_name}</TableCell>
                   <TableCell>
@@ -1352,6 +1401,8 @@ function Production() {
                   <TableCell className="text-right font-mono text-sm">{qtl(ip.used_qty || 0)}</TableCell>
                   <TableCell className={`text-right font-mono text-sm ${remaining > 0 ? "text-green-600" : "text-gray-400"}`}>{qtl(remaining)}</TableCell>
                 </TableRow>
+                {issueAdjustmentRow(ip.id)}
+                </Fragment>
               );
             })}
           </TableBody>
