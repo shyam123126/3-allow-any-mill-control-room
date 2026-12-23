@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { qtl, ton, fmtDate, fmtDateTime, inr, pct } from "@/lib/format";
+import { kg, ton, tonToKg, fmtDate, fmtDateTime, inr, pct } from "@/lib/format";
 import { filterBySearch, sortByKey, SortDirection, paginate } from "@/lib/table-utils";
 import { TableSortHeader } from "@/components/table-sort-header";
 import { Building2, Users, Zap, Package, TrendingUp, DollarSign, FileText, Package2, Banknote, Edit2, History } from "lucide-react";
@@ -396,7 +396,7 @@ export function PartyDetailsPanel() {
       id: `sale-${s.id}`,
       type: "sale",
       date: s.sale_date,
-      summary: t("Sale {product} · {quantity} Ton · {amount}", { product: s.product, quantity: ton(s.quantity_qtl), amount: inr(s.total_amount) }),
+      summary: t("Sale {product} · {quantity} · {amount}", { product: s.product, quantity: ton(s.quantity_qtl), amount: inr(s.total_amount) }),
       details: s,
     }));
 
@@ -405,7 +405,7 @@ export function PartyDetailsPanel() {
       id: `intake-${i.id}`,
       type: "intake",
       date: i.intake_date || i.created_at,
-      summary: t("Intake {truck} · {quantity} Ton", { truck: i.truck_number || t("Truck"), quantity: ton(i.net_quantity_qtl) }),
+      summary: t("Intake {truck} · {quantity}", { truck: i.truck_number || t("Truck"), quantity: ton(i.net_quantity_qtl) }),
       details: i,
     }));
 
@@ -836,7 +836,7 @@ export function PartyDetailsPanel() {
                         <TableRow key={row.id}>
                           <TableCell className="text-xs">{fmtDate(row.sale_date)}</TableCell>
                           <TableCell className="text-xs"><span className="capitalize">{row.dispatch_type} · {String(row.product).replace(/_/g, " ")}</span>{row.source_place_name ? <span className="block text-muted-foreground">{t("Loaded from")}: {row.source_place_name}</span> : null}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(row.quantity_qtl)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{ton(row.quantity_qtl)}</TableCell>
                           <TableCell className="text-right font-mono tabular-nums text-xs">{inr(row.total_amount)}</TableCell>
                           <TableCell className="text-xs">{row.paddy_batches?.batch_number || "—"}</TableCell>
                           <TableCell className="text-xs">{getRecordedBy(row.created_by)}</TableCell>
@@ -883,10 +883,10 @@ export function PartyDetailsPanel() {
                           <TableCell className="text-xs">{fmtDate(row.intake_date || row.created_at)}</TableCell>
                           <TableCell className="text-xs">{row.paddy_batches?.batch_number || "—"}</TableCell>
                           <TableCell className="text-xs">{row.truck_number || "—"}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(row.gross_weight_qtl)}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(row.tare_weight_qtl)}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(row.deduction_qtl)}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(row.net_quantity_qtl)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{kg(tonToKg(row.gross_weight_qtl))}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{ton(row.tare_weight_qtl)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{ton(row.deduction_qtl)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{ton(row.net_quantity_qtl)}</TableCell>
                           <TableCell className="text-xs">{row.remarks || "—"}</TableCell>
                         </TableRow>
                       ))}
@@ -1054,7 +1054,7 @@ export function PartyDetailsPanel() {
                         <TableRow key={row.id}>
                           <TableCell className="text-xs">{row.batch_number}</TableCell>
                           <TableCell className="text-xs capitalize">{row.owner_type}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(row.net_quantity_qtl)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{ton(row.net_quantity_qtl)}</TableCell>
                           <TableCell className="text-xs">{row.variety || "—"}</TableCell>
                           <TableCell>
                             <Button
@@ -1104,7 +1104,7 @@ export function PartyDetailsPanel() {
                 </div>
                 <div>
                   <div className="text-sm text-muted-foreground">{t("Net Qty")}</div>
-                  <div className="font-medium">{qtl(selectedBatch.net_quantity_qtl)}</div>
+                  <div className="font-medium">{ton(selectedBatch.net_quantity_qtl)}</div>
                 </div>
                 <div>
                   <div className="text-sm text-muted-foreground">{t("Variety")}</div>
@@ -1121,7 +1121,7 @@ export function PartyDetailsPanel() {
                     {batchDetails.sales.map((s: any) => (
                       <div key={s.id} className="p-2 border rounded text-sm flex items-center justify-between">
                         <div>
-                          <div className="font-medium">{s.product} · {qtl(s.quantity_qtl)} ton</div>
+                          <div className="font-medium">{s.product} · {ton(s.quantity_qtl)} ton</div>
                           <div className="text-xs text-muted-foreground">{fmtDate(s.sale_date)} · {inr(s.total_amount)}</div>
                         </div>
                         <div className="text-xs text-muted-foreground">{getRecordedBy(s.created_by)}</div>

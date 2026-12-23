@@ -411,7 +411,7 @@ export function SiloCard({
     const quantity =
       recentActivity.quantity == null || recentActivity.quantity <= 0
         ? ""
-        : `${recentActivity.quantity.toLocaleString(getIntlLocale(), { maximumFractionDigits: 2 })} ${recentActivity.unit || "qtl"}`;
+        : `${recentActivity.quantity.toLocaleString(getIntlLocale(), { maximumFractionDigits: 2 })} ${recentActivity.unit || "ton"}`;
     const isLoading = [
       "loading_started",
       "loaded",

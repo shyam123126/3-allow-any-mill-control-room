@@ -31,7 +31,7 @@ import { useTransferRules } from "@/lib/use-transfer-rules";
 import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
 import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { useMismatchGuard } from "@/components/grain-mismatch-guard";
-import { qtl, sentenceCaseProcess, ton } from "@/lib/format";
+import { ton, sentenceCaseProcess } from "@/lib/format";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
 import { getIntlLocale } from "@/lib/language-settings";
@@ -805,7 +805,7 @@ export function IssueToDryerPanel() {
               ) : null}
             </div>
             <Badge variant="secondary">
-              {qtl(fromTotal)} → {qtl(toTotal)} {Math.abs(fromTotal - toTotal) < 0.0001 ? "✓" : "✗"}
+              {ton(fromTotal)} → {ton(toTotal)} {Math.abs(fromTotal - toTotal) < 0.0001 ? "✓" : "✗"}
             </Badge>
           </div>
           <div className="grid gap-3 rounded-md border border-blue-200 bg-blue-100/70 p-3 text-sm sm:grid-cols-2">

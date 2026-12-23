@@ -33,7 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { qtl, ton, fmtDate } from "@/lib/format";
+import { ton, fmtDate } from "@/lib/format";
 import { ChevronRight, Zap, Plus, Trash2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { filterBySearch, sortByKey, SortDirection, paginate } from "@/lib/table-utils";
@@ -552,7 +552,7 @@ function Page() {
                       {t("Total Quantity")}
                     </div>
                     <div className="mt-1 text-lg font-semibold font-mono tabular-nums">
-                      {qtl(totalQty)}
+                      {ton(totalQty)}
                     </div>
                   </div>
                   <div className="rounded-lg border border-border bg-background p-3">
@@ -560,7 +560,7 @@ function Page() {
                       {t("Used Quantity")}
                     </div>
                     <div className="mt-1 text-lg font-semibold font-mono tabular-nums">
-                      {qtl(usedQty)}
+                      {ton(usedQty)}
                     </div>
                   </div>
                   <div className="rounded-lg border border-border bg-background p-3">
@@ -568,7 +568,7 @@ function Page() {
                       {t("Remaining Quantity")}
                     </div>
                     <div className="mt-1 text-lg font-semibold font-mono tabular-nums">
-                      {qtl(remainingQty)}
+                      {ton(remainingQty)}
                     </div>
                   </div>
                 </>
@@ -583,7 +583,7 @@ function Page() {
                     {t("Total Quantity")}
                   </div>
                   <div className="mt-1 text-lg font-semibold font-mono tabular-nums">
-                    {qtl(summary.totalQty)}
+                    {ton(summary.totalQty)}
                   </div>
                 </div>
                 <div className="rounded-lg border border-border bg-background p-3">
@@ -591,7 +591,7 @@ function Page() {
                     {t("Used Quantity")}
                   </div>
                   <div className="mt-1 text-lg font-semibold font-mono tabular-nums">
-                    {qtl(summary.usedQty)}
+                    {ton(summary.usedQty)}
                   </div>
                 </div>
                 <div className="rounded-lg border border-border bg-background p-3">
@@ -599,7 +599,7 @@ function Page() {
                     {t("Remaining Quantity")}
                   </div>
                   <div className="mt-1 text-lg font-semibold font-mono tabular-nums">
-                    {qtl(summary.remainingQty)}
+                    {ton(summary.remainingQty)}
                   </div>
                 </div>
               </>
@@ -737,7 +737,7 @@ function Page() {
                       {t("Total")}
                     </div>
                     <div className="mt-1 font-semibold text-foreground font-mono tabular-nums">
-                      {qtl(b.net_quantity_qtl)}
+                      {ton(b.net_quantity_qtl)}
                     </div>
                   </div>
                   <div className="rounded-2xl border border-border bg-muted/10 p-3">
@@ -747,7 +747,7 @@ function Page() {
                     <div className="mt-1 font-semibold text-foreground font-mono tabular-nums">
                       {(() => {
                         const deduction = getBatchDeduction(b);
-                        return deduction > 0 ? qtl(deduction) : "—";
+                        return deduction > 0 ? ton(deduction) : "—";
                       })()}
                       {b.deduction_pct != null ? ` (${Number(b.deduction_pct).toFixed(2)}%)` : ""}
                     </div>
@@ -760,7 +760,7 @@ function Page() {
                       {(() => {
                         const deduction = getBatchDeduction(b);
                         const paid = Math.max(0, Number(b.net_quantity_qtl ?? 0) - deduction);
-                        return paid > 0 ? qtl(paid) : "—";
+                        return paid > 0 ? ton(paid) : "—";
                       })()}
                     </div>
                   </div>
@@ -900,12 +900,12 @@ function Page() {
                   <TableCell className="font-mono text-sm">{b.lot || "—"}</TableCell>
                   <TableCell>{b.variety || "—"}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
-                    {qtl(b.net_quantity_qtl)}
+                    {ton(b.net_quantity_qtl)}
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
                     {(() => {
                       const deduction = getBatchDeduction(b);
-                      return deduction > 0 ? qtl(deduction) : "—";
+                      return deduction > 0 ? ton(deduction) : "—";
                     })()}
                     {b.deduction_pct != null ? ` (${Number(b.deduction_pct).toFixed(2)}%)` : ""}
                   </TableCell>
@@ -913,7 +913,7 @@ function Page() {
                     {(() => {
                       const deduction = getBatchDeduction(b);
                       const paid = Math.max(0, Number(b.net_quantity_qtl ?? 0) - deduction);
-                      return paid > 0 ? qtl(paid) : "—";
+                      return paid > 0 ? ton(paid) : "—";
                     })()}
                   </TableCell>
                   <TableCell>{b.moisture_pct ? `${b.moisture_pct}%` : "—"}</TableCell>

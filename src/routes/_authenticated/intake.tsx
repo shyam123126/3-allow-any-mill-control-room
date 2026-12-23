@@ -38,7 +38,7 @@ import {
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
 import { getIntlLocale } from "@/lib/language-settings";
-import { qtl, ton, fmtDate, fmtDateTime, fmtAmount } from "@/lib/format";
+import { kg, ton, tonToKg, fmtDate, fmtDateTime, fmtAmount } from "@/lib/format";
 import { isStorageLocationHolding } from "@/lib/storage-activity";
 import { GodownPhotoInput } from "@/components/godown-photo-input";
 import { StorageActivityCard } from "@/components/storage-activity-card";
@@ -74,12 +74,12 @@ export const Route = createFileRoute("/_authenticated/intake")({
   component: Intake,
 });
 
-function qtlInputToStoredTon(value: number | string | null | undefined): number {
+function kgInputToStoredTon(value: number | string | null | undefined): number {
   const v = Number(value ?? 0);
-  return Number.isFinite(v) ? v / 10 : 0;
+  return Number.isFinite(v) ? v / 1000 : 0;
 }
 
-function QtlTonPair({
+function KgTonPair({
   value,
   label,
 }: {
@@ -87,8 +87,8 @@ function QtlTonPair({
   label: string;
 }) {
   const { t } = useLanguage();
-  const qtlValue = Number(value ?? 0);
-  const tonValue = qtlInputToStoredTon(qtlValue);
+  const kgValue = Number(value ?? 0);
+  const tonValue = kgInputToStoredTon(kgValue);
   const displayLabel = label.toUpperCase();
 
   return (
@@ -97,7 +97,7 @@ function QtlTonPair({
         {displayLabel}
       </div>
       <div className="mt-2 font-mono text-base tabular-nums text-foreground">
-        {tonValue.toLocaleString(getIntlLocale(), { maximumFractionDigits: 2 })} {' '}{t("ton")}</div>
+        {tonValue.toLocaleString(getIntlLocale(), { maximumFractionDigits: 3 })} {' '}{t("ton")}</div>
     </div>
   );
 }
@@ -760,13 +760,13 @@ function Intake() {
       .slice(0, 6);
   };
   const net = +form.gross || 0;
-  const grossQtlInDb = pendingComplete ? Number(pendingComplete.gross_weight_qtl ?? 0) * 10 : 0;
-  const tareQtl = Number(completeForm.tare || 0);
-  const deductionQtl = Number(completeForm.deduction || 0);
-  const pendingPhysicalQtl = pendingComplete ? Math.max(0, grossQtlInDb - tareQtl) : 0;
-  const pendingPayableQtl = Math.max(0, pendingPhysicalQtl - deductionQtl);
-  const pendingPhysical = qtlInputToStoredTon(pendingPhysicalQtl);
-  const pendingPayable = qtlInputToStoredTon(pendingPayableQtl);
+  const grossKgInDb = pendingComplete ? tonToKg(pendingComplete.gross_weight_qtl) : 0;
+  const tareKg = Number(completeForm.tare || 0);
+  const deductionKg = Number(completeForm.deduction || 0);
+  const pendingPhysicalKg = pendingComplete ? Math.max(0, grossKgInDb - tareKg) : 0;
+  const pendingPayableKg = Math.max(0, pendingPhysicalKg - deductionKg);
+  const pendingPhysical = kgInputToStoredTon(pendingPhysicalKg);
+  const pendingPayable = kgInputToStoredTon(pendingPayableKg);
   const unloadStarted = Boolean(pendingComplete?.unload_started_at);
   const selectedSiloAvailableCapacity =
     selectedSilo && selectedSilo.capacity != null
@@ -903,8 +903,8 @@ function Intake() {
       .select()
       .single();
     if (be) throw be;
-    const grossQtl = Number(entry.gross || 0);
-    const grossTon = qtlInputToStoredTon(grossQtl);
+    const grossKg = Number(entry.gross || 0);
+    const grossTon = kgInputToStoredTon(grossKg);
     const { error: ie } = await supabase.from("paddy_intakes").insert({
       batch_id: batch.id,
       intake_date: entry.intake_date,
@@ -947,8 +947,8 @@ function Intake() {
   const completeUnload = useMutation({
     mutationFn: async () => {
       if (!pendingComplete) throw new Error(t("Select a pending unload to complete"));
-      const tare = qtlInputToStoredTon(completeForm.tare || 0);
-      const deduction = qtlInputToStoredTon(completeForm.deduction || 0);
+      const tare = kgInputToStoredTon(completeForm.tare || 0);
+      const deduction = kgInputToStoredTon(completeForm.deduction || 0);
       const selectedLocationIds = [completeForm.paddy_silo_id, completeForm.batti_id].filter(
         (id): id is string => Boolean(id),
       );
@@ -1825,7 +1825,7 @@ function Intake() {
                           </Select>
                         </div>
                         <div className="space-y-1">
-                          <Label>{t("Gross Weight (qtl)")}</Label>
+                          <Label>{t("Gross Weight (kg)")}</Label>
                           <Input
                             type="number"
                             step="0.001"
@@ -1834,7 +1834,7 @@ function Intake() {
                             required
                           />
                         </div>
-                        <QtlTonPair value={box.gross} label={t("Equivalent ton")} />
+                        <KgTonPair value={box.gross} label={t("Equivalent ton")} />
                       </div>
 
                       <div className="space-y-1 sm:col-span-4">
@@ -1906,8 +1906,8 @@ function Intake() {
                     number_of_bags: "",
                     lot_number: item.lot_number || "",
                     // Prefill tare/deduction from intake if already recorded so input is visible and editable
-                    tare: String(prefill.tareQtl),
-                    deduction: String(prefill.deductionQtl),
+                    tare: String(prefill.tareKg),
+                    deduction: String(prefill.deductionKg),
                     deduction_pct: String(prefill.deductionPct),
                     process:
                       item.paddy_batches?.process ||
@@ -2005,7 +2005,7 @@ function Intake() {
                       </div>
                     </div>
                     <div className="text-xs text-muted-foreground mt-2">
-                      {t("Gross")}{' '}{qtl(item.gross_weight_qtl)} {' '}{t("· Moisture")}{' '}{item.moisture_pct ?? "—"}%
+                      {t("Gross")}{' '}{kg(tonToKg(item.gross_weight_qtl))} {' '}{t("· Moisture")}{' '}{item.moisture_pct ?? "—"}%
                     </div>
                     {isOpen && (
                       <div className="rounded-lg border border-border p-4 mt-4 bg-background">
@@ -2342,22 +2342,22 @@ function Intake() {
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label>{t("Tare Weight (qtl)")}</Label>
+                                <Label>{t("Tare Weight (kg)")}</Label>
                                 <Input
                                   type="number"
                                   step="0.001"
                                   value={completeForm.tare}
                                   onChange={(e) => {
                                     const newTare = Number(e.target.value || 0);
-                                    const grossQtl = pendingComplete
-                                      ? Number(pendingComplete.gross_weight_qtl ?? 0) * 10
+                                    const grossKg = pendingComplete
+                                      ? tonToKg(pendingComplete.gross_weight_qtl)
                                       : 0;
                                     const currentPct =
-                                      pendingPhysicalQtl > 0
-                                        ? (deductionQtl / pendingPhysicalQtl) * 100
+                                      pendingPhysicalKg > 0
+                                        ? (deductionKg / pendingPhysicalKg) * 100
                                         : 0;
-                                    const newPendingPhysicalQtl = Math.max(0, grossQtl - newTare);
-                                    const newDeduction = (currentPct / 100) * newPendingPhysicalQtl;
+                                    const newPendingPhysicalKg = Math.max(0, grossKg - newTare);
+                                    const newDeduction = (currentPct / 100) * newPendingPhysicalKg;
                                     setCompleteForm({
                                       ...completeForm,
                                       tare: e.target.value,
@@ -2365,18 +2365,18 @@ function Intake() {
                                     });
                                   }}
                                 />
-                                <QtlTonPair value={completeForm.tare} label={t("Equivalent ton")} />
+                                <KgTonPair value={completeForm.tare} label={t("Equivalent ton")} />
                               </div>
                             </div>
 
                             <div className="space-y-2 mt-3">
-                              <Label>{t("Net Quantity (qtl)")}</Label>
+                              <Label>{t("Net Quantity (kg)")}</Label>
                               <div className="h-10 rounded-md border bg-muted px-3 flex items-center font-mono tabular-nums">
-                                {Number(pendingPhysicalQtl).toLocaleString(getIntlLocale(), {
+                                {Number(pendingPhysicalKg).toLocaleString(getIntlLocale(), {
                                   maximumFractionDigits: 2,
                                 })}{" "}
-                                {t("qtl")}</div>
-                              <QtlTonPair value={pendingPhysicalQtl} label={t("Equivalent ton")} />
+                                {t("kg")}</div>
+                              <KgTonPair value={pendingPhysicalKg} label={t("Equivalent ton")} />
                             </div>
 
                             <div className="grid sm:grid-cols-2 gap-3 mt-2">
@@ -2392,8 +2392,8 @@ function Intake() {
                                     const pct = e.target.value;
                                     const pctNum = Number(pct || 0);
                                     const qty =
-                                      pendingPhysicalQtl > 0
-                                        ? (pctNum / 100) * pendingPhysicalQtl
+                                      pendingPhysicalKg > 0
+                                        ? (pctNum / 100) * pendingPhysicalKg
                                         : 0;
                                     setCompleteForm({
                                       ...completeForm,
@@ -2404,7 +2404,7 @@ function Intake() {
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label>{t("Deduction Qty (qtl)")}</Label>
+                                <Label>{t("Deduction Qty (kg)")}</Label>
                                 <Input
                                   type="number"
                                   step="0.001"
@@ -2412,9 +2412,9 @@ function Intake() {
                                   onChange={(e) => {
                                     const deduction = e.target.value;
                                     const pct =
-                                      pendingPhysicalQtl > 0
+                                      pendingPhysicalKg > 0
                                         ? (
-                                            (Number(deduction || 0) / pendingPhysicalQtl) *
+                                            (Number(deduction || 0) / pendingPhysicalKg) *
                                             100
                                           ).toFixed(2)
                                         : "0";
@@ -2425,19 +2425,19 @@ function Intake() {
                                     });
                                   }}
                                 />
-                                <QtlTonPair value={completeForm.deduction} label={t("Equivalent ton")} />
+                                <KgTonPair value={completeForm.deduction} label={t("Equivalent ton")} />
                               </div>
                             </div>
 
                             <div className="space-y-2 mt-2">
                               <Label>
-                                {t("Payable (for payment) — Net Payable After Deduction (qtl)")}</Label>
+                                {t("Payable (for payment) — Net Payable After Deduction (kg)")}</Label>
                               <div className="h-10 rounded-md border bg-muted px-3 flex items-center font-mono tabular-nums">
-                                {Number(pendingPayableQtl).toLocaleString(getIntlLocale(), {
+                                {Number(pendingPayableKg).toLocaleString(getIntlLocale(), {
                                   maximumFractionDigits: 2,
                                 })}{" "}
-                                {t("qtl")}</div>
-                              <QtlTonPair value={pendingPayableQtl} label={t("Equivalent ton")} />
+                                {t("kg")}</div>
+                              <KgTonPair value={pendingPayableKg} label={t("Equivalent ton")} />
                             </div>
 
                             <div className="grid grid-cols-2 gap-3 mt-3">
@@ -2465,7 +2465,7 @@ function Intake() {
                                 >
                                   {(() => {
                                     const amount = unloadAmount(
-                                      pendingPayableQtl,
+                                      pendingPayableKg,
                                       completeForm.purchase_rate_qtl,
                                     );
                                     return amount == null ? "—" : `₹${fmtAmount(amount, 2)}`;
@@ -2610,7 +2610,7 @@ function Intake() {
 
                   <div className="ml-2 flex min-w-[8.5rem] flex-col items-end justify-center gap-2">
                     <div className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-900">
-                      {qtl(r.net_quantity_qtl)}
+                      {kg(tonToKg(r.net_quantity_qtl))}
                     </div>
                     <span
                       className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${statusClasses}`}
@@ -2649,7 +2649,7 @@ function Intake() {
                       </div>
                       <div className="flex flex-col items-end gap-2">
                         <div className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-900">
-                          {qtl(r.net_quantity_qtl)}
+                          {kg(tonToKg(r.net_quantity_qtl))}
                         </div>
                         <span
                           className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${statusClasses}`}

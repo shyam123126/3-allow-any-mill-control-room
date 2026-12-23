@@ -29,7 +29,7 @@ import {
   useStorageRecentActivity,
   type StorageRecentActivity,
 } from "@/lib/storage-recent-activity";
-import { qtl, sentenceCaseProcess } from "@/lib/format";
+import { ton, sentenceCaseProcess } from "@/lib/format";
 import { RouteNotice } from "@/components/route-notice";
 import { useRouteNotices } from "@/lib/use-route-notices";
 import { isDestinationAllowed } from "@/lib/transfer-rules";
@@ -297,7 +297,7 @@ function formatCookerActivity(activity: StorageRecentActivity | null, operation:
   const eventVariety = variety;
   const eventProcess = process;
   const quantity =
-    activity.quantity == null ? "—" : `${qtl(activity.quantity)} ${activity.unit || "qtl"}`;
+    activity.quantity == null ? "—" : ton(activity.quantity);
   if (activity.eventType === "cooking_started" || activity.eventType === "cooking_completed") {
     return {
       ...activity,
@@ -903,7 +903,7 @@ function CookerCard({
                           {source.plantBatchNumber != null ? `PB${source.plantBatchNumber}` : "PB—"}
                         </div>
                         <div>Source: {source.name || "—"}</div>
-                        <div>Qty: {qtl(source.quantity || 0)}</div>
+                        <div>Qty: {ton(source.quantity || 0)}</div>
                         <div>Process: {sentenceCaseProcess(source.process) || "—"}</div>
                         <div>Variety: {source.variety || "—"}</div>
                         {(cookerAnalysisByOperationId.get(String(source.operationId)) ?? []).filter(
@@ -2485,7 +2485,7 @@ export function CookerWorkflow({
               )}
             </div>
             <Badge variant="secondary">
-              {qtl(entry.unload_quantity)} → {qtl(destinationTotal || entry.unload_quantity)} ✓
+              {ton(entry.unload_quantity)} → {ton(destinationTotal || entry.unload_quantity)} ✓
             </Badge>
           </div>
           <div
@@ -2514,7 +2514,7 @@ export function CookerWorkflow({
               <div className="font-medium">
                 {w("COOKING BATCH")} {entryBatch?.batch_number ?? "—"}
               </div>
-              <div className="text-muted-foreground">{qtl(entry.unload_quantity)}</div>
+              <div className="text-muted-foreground">{ton(entry.unload_quantity)}</div>
             </div>
             <div>
               <div className="mb-2 text-xs text-muted-foreground">To Silos</div>
@@ -2527,7 +2527,7 @@ export function CookerWorkflow({
                       {placeTypeLabel(destination.place?.type)}
                     </Badge>
                     <div className="font-medium">{destination.place?.name || "Destination"}</div>
-                    <div className="text-muted-foreground">{qtl(destination.quantity)}</div>
+                    <div className="text-muted-foreground">{ton(destination.quantity)}</div>
                   </div>
                 ))
               )}
@@ -2774,7 +2774,7 @@ export function CookerWorkflow({
                         <div>
                           <div className="text-xs text-muted-foreground">Filled</div>
                           <div className="font-semibold">
-                            {qtl(
+                            {ton(
                               selectedSourceSilos.reduce(
                                 (sum: number, silo: any) => sum + Number(silo.quantity || 0),
                                 0,
@@ -2785,7 +2785,7 @@ export function CookerWorkflow({
                         <div>
                           <div className="text-xs text-muted-foreground">Available</div>
                           <div className="font-semibold">
-                            {qtl(
+                            {ton(
                               selectedSourceSilos.reduce(
                                 (sum: number, silo: any) =>
                                   sum +
@@ -2835,7 +2835,7 @@ export function CookerWorkflow({
                                         `${item.dried_plant_batch_id ? "Dried Plant Batch" : "Input Batch"} ${sourceBatchRecord(item)?.batch_number}`}
                                     </div>
                                     <div className="text-xs text-muted-foreground">
-                                      {qtl(remaining)}
+                                      {ton(remaining)}
                                     </div>
                                   </div>
                                 );
@@ -2873,7 +2873,7 @@ export function CookerWorkflow({
                               {index + 1}. {silo?.name || "Paddy Silo"}
                             </span>
                             <span className="text-muted-foreground">
-                              {qtl(Number(sourceSiloQuantities[siloId] || 0))}
+                              {ton(Number(sourceSiloQuantities[siloId] || 0))}
                             </span>
                           </div>
                           <QuickFillChips
@@ -3020,7 +3020,7 @@ export function CookerWorkflow({
                       <div className="flex items-center justify-between text-sm font-medium">
                         <span>1. {selectedCooker.name}</span>
                         <span className="text-muted-foreground">
-                          {qtl(Number(cookerQuantity || 0))}
+                          {ton(Number(cookerQuantity || 0))}
                         </span>
                       </div>
                       <QuickFillChips
@@ -3028,7 +3028,7 @@ export function CookerWorkflow({
                         max={cookerAvailable == null ? null : Number(cookerAvailable)}
                         fills={[
                           {
-                            label: `⚡ Match Source: ${qtl(issueMatchQuantity)}`,
+                            label: `⚡ Match Source: ${ton(issueMatchQuantity)}`,
                             value: issueMatchQuantity,
                           },
                         ]}
@@ -3061,12 +3061,12 @@ export function CookerWorkflow({
                               <span>
                                 {index + 2}. {cookers.find((item: any) => String(item.id) === id)?.name || ""}
                               </span>
-                              <span className="text-muted-foreground">{qtl(Number(quantity || 0))}</span>
+                              <span className="text-muted-foreground">{ton(Number(quantity || 0))}</span>
                             </div>
                             <QuickFillChips
                               value={quantity}
                               max={room}
-                              fills={[{ label: `⚡ Match Source: ${qtl(match)}`, value: match }]}
+                              fills={[{ label: `⚡ Match Source: ${ton(match)}`, value: match }]}
                               onChange={(next) =>
                                 setExtraCookers((current) => ({
                                   ...current,
@@ -3097,11 +3097,11 @@ export function CookerWorkflow({
                 <div className="md:col-span-2 grid grid-cols-3 gap-3 rounded-md border border-border bg-slate-50 p-3 text-sm">
                   <div>
                     <div className="text-xs text-muted-foreground">Source total</div>
-                    <div className="font-semibold">{qtl(issueSourceTotal)}</div>
+                    <div className="font-semibold">{ton(issueSourceTotal)}</div>
                   </div>
                   <div>
                     <div className="text-xs text-muted-foreground">Destination total</div>
-                    <div className="font-semibold">{qtl(issueDestinationTotal)}</div>
+                    <div className="font-semibold">{ton(issueDestinationTotal)}</div>
                   </div>
                   <div>
                     <div className="text-xs text-muted-foreground">Match</div>
@@ -3187,14 +3187,14 @@ export function CookerWorkflow({
                                 {cooker?.name || w("Cooker")} · Waiting for Transfer Complete
                               </div>
                             </div>
-                            <Badge variant="secondary">{qtl(entry.quantity)} TOTAL</Badge>
+                            <Badge variant="secondary">{ton(entry.quantity)} TOTAL</Badge>
                           </div>
                           <div className="mt-3 grid gap-3 rounded-md border border-blue-200 bg-blue-100/70 p-3 text-sm sm:grid-cols-2">
                             <div>
                               <div className="font-semibold text-slate-700">SOURCE</div>
                               <div>{sourceNames.join(", ") || "Paddy Silo"}</div>
                               <div className="text-muted-foreground">
-                                Quantity: {qtl(entry.quantity)}
+                                Quantity: {ton(entry.quantity)}
                               </div>
                             </div>
                             <div>
@@ -3402,7 +3402,7 @@ export function CookerWorkflow({
                                   </div>
                                 </div>
                                 <Badge variant="secondary">
-                                  {qtl(operation.quantity)} → {qtl(operation.quantity)} ✓
+                                  {ton(operation.quantity)} → {ton(operation.quantity)} ✓
                                 </Badge>
                               </div>
                               <div className="grid gap-3 rounded-md border border-blue-200 bg-blue-100/70 p-3 text-sm sm:grid-cols-2">
@@ -3437,7 +3437,7 @@ export function CookerWorkflow({
                                           : "PB—"}
                                       </div>
                                       <div className="text-muted-foreground">
-                                        {qtl(source.quantity)}
+                                        {ton(source.quantity)}
                                       </div>
                                     </div>
                                   ))}
@@ -3451,7 +3451,7 @@ export function CookerWorkflow({
                                   </Badge>
                                   <div className="font-medium">{cooker?.name || w("Cooker")}</div>
                                   <div className="text-muted-foreground">
-                                    {qtl(operation.quantity)}
+                                    {ton(operation.quantity)}
                                   </div>
                                 </div>
                               </div>
@@ -3712,7 +3712,7 @@ export function CookerWorkflow({
                             {new Date(entry.transferred_at).toLocaleString(getIntlLocale())}
                           </div>
                         </div>
-                        <Badge variant="secondary">{qtl(entry.quantity)} TRANSFERRED</Badge>
+                        <Badge variant="secondary">{ton(entry.quantity)} TRANSFERRED</Badge>
                       </div>
                       <div className="mt-3 rounded-md border border-green-200 bg-green-100/70 px-3 py-2 text-sm">
                         <span className="font-semibold text-slate-700">PROCESS:</span>{" "}
@@ -3822,7 +3822,7 @@ export function CookerWorkflow({
                                   </Badge>
                                   <div className="font-medium">{source.name}</div>
                                   <div className="text-muted-foreground">
-                                    {qtl(source.quantity)}
+                                    {ton(source.quantity)}
                                   </div>
                                 </div>
                               ))}
@@ -3833,7 +3833,7 @@ export function CookerWorkflow({
                                 {w("Cooker")}
                               </Badge>
                               <div className="font-medium">{cooker?.name || w("Cooker")}</div>
-                              <div className="text-muted-foreground">{qtl(operation.quantity)}</div>
+                              <div className="text-muted-foreground">{ton(operation.quantity)}</div>
                             </div>
                           </div>
 
@@ -3952,12 +3952,12 @@ export function CookerWorkflow({
                           </div>
                           <div>
                             <div className="font-semibold">TRANSFER</div>
-                            <div>Quantity: {qtl(entry.unload_quantity)}</div>
+                            <div>Quantity: {ton(entry.unload_quantity)}</div>
                             <div>
-                              Unloaded: {qtl(entry.cooked_plant_batches?.unloaded_quantity)}
+                              Unloaded: {ton(entry.cooked_plant_batches?.unloaded_quantity)}
                             </div>
                             <div>
-                              Remaining: {qtl(entry.cooked_plant_batches?.remaining_quantity)}
+                              Remaining: {ton(entry.cooked_plant_batches?.remaining_quantity)}
                             </div>
                           </div>
                         </div>
@@ -3969,7 +3969,7 @@ export function CookerWorkflow({
                                 (item: any) =>
                                   String(item.id) === String(destination.target_silo_id),
                               )?.name || ""}{" "}
-                              · {qtl(destination.quantity)}
+                              · {ton(destination.quantity)}
                             </div>
                           ))}
                         </div>
@@ -4079,7 +4079,7 @@ export function CookerWorkflow({
                               <div className="flex items-center justify-between text-sm font-medium">
                                 <span>1. {selectedUnloadCooker.name}</span>
                                 <span className="text-muted-foreground">
-                                  Available {qtl(unloadSourceTotal)}
+                                  Available {ton(unloadSourceTotal)}
                                 </span>
                               </div>
                               <QuickFillChips
@@ -4129,7 +4129,7 @@ export function CookerWorkflow({
                                 onClick={() => setUnloadOperationId(String(operation.id))}
                               >
                                 {cooker?.name || w("Cooker")} · CB-{cookedBatch?.batch_number || "—"}
-                                <span>{qtl(cookedBatch?.remaining_quantity)}</span>
+                                <span>{ton(cookedBatch?.remaining_quantity)}</span>
                               </Button>
                             );
                           })
@@ -4144,13 +4144,13 @@ export function CookerWorkflow({
                           <div className="rounded-2xl border border-border bg-white p-4">
                             <div className="font-semibold text-base">{unloadBatchType}</div>
                             <div className="text-sm text-muted-foreground">
-                              Batch {unloadBatch.batch_number || "—"} • {qtl(unloadSourceTotal)}
+                              Batch {unloadBatch.batch_number || "—"} • {ton(unloadSourceTotal)}
                             </div>
                           </div>
                           <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
                             <div className="font-medium">{w("Cooker Details")}</div>
                             <div>{w("Cooker")}: {selectedUnloadCooker?.name || w("Cooker")}</div>
-                            <div>Current Quantity: {qtl(unloadSourceTotal)}</div>
+                            <div>Current Quantity: {ton(unloadSourceTotal)}</div>
                             {unloadMetadata.process && <div>Process: {unloadMetadata.process}</div>}
                             {unloadMetadata.variety && <div>Variety: {unloadMetadata.variety}</div>}
                           </div>
@@ -4166,7 +4166,7 @@ export function CookerWorkflow({
                                     ? `Plant Batch ${source.plantBatchNumber}`
                                     : source.batchNumber}
                                 </div>
-                                <div>Qty: {qtl(source.quantity)}</div>
+                                <div>Qty: {ton(source.quantity)}</div>
                                 <div>Process: {sentenceCaseProcess(source.process) || "—"}</div>
                                 <div>Variety: {source.variety || "—"}</div>
                               </div>
@@ -4442,7 +4442,7 @@ export function CookerWorkflow({
                                     </span>
                                     <span className="text-muted-foreground">
                                       Available{" "}
-                                      {qtl(
+                                      {ton(
                                         destination?.capacity == null
                                           ? 0
                                           : Math.max(
@@ -4454,7 +4454,7 @@ export function CookerWorkflow({
                                     </span>
                                   </div>
                                   <div className="text-sm text-muted-foreground">
-                                    Allocated: {qtl(allocation.quantity)}
+                                    Allocated: {ton(allocation.quantity)}
                                   </div>
                                   {(() => {
                                     const room =
@@ -4478,7 +4478,7 @@ export function CookerWorkflow({
                                       <QuickFillChips
                                         value={allocation.quantity}
                                         max={room}
-                                        fills={[{ label: `⚡ Match Source: ${qtl(match)}`, value: match }]}
+                                        fills={[{ label: `⚡ Match Source: ${ton(match)}`, value: match }]}
                                         onChange={(next) =>
                                           setAllocations((current) =>
                                             current.map((item, itemIndex) =>
@@ -4512,7 +4512,7 @@ export function CookerWorkflow({
                             })}
                             <div className="border-t border-border pt-2 font-semibold">
                               Destination total:{" "}
-                              {qtl(
+                              {ton(
                                 allocations.reduce(
                                   (sum, allocation) => sum + Number(allocation.quantity || 0),
                                   0,
@@ -4524,11 +4524,11 @@ export function CookerWorkflow({
                         <div className="grid grid-cols-3 gap-3 rounded-md border border-border bg-slate-50 p-3 text-sm">
                           <div>
                             <div className="text-xs text-muted-foreground">Source total</div>
-                            <div className="font-semibold">{qtl(unloadSourceTotal)}</div>
+                            <div className="font-semibold">{ton(unloadSourceTotal)}</div>
                           </div>
                           <div>
                             <div className="text-xs text-muted-foreground">Destination total</div>
-                            <div className="font-semibold">{qtl(unloadDestinationTotal)}</div>
+                            <div className="font-semibold">{ton(unloadDestinationTotal)}</div>
                           </div>
                           <div>
                             <div className="text-xs text-muted-foreground">Match</div>
@@ -4602,7 +4602,7 @@ export function CookerWorkflow({
                                   CB-
                                   {entry.cooked_plant_batches?.batch_number || "—"}
                                 </span>
-                                <span>{qtl(entry.unload_quantity)}</span>
+                                <span>{ton(entry.unload_quantity)}</span>
                               </div>
                             ))}
                           </div>
@@ -4659,7 +4659,7 @@ export function CookerWorkflow({
             <DialogTitle>{w("Confirm Issue to Cooker")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-2 text-sm">
-            <div>Source total: {qtl(issueSourceTotal)}</div>
+            <div>Source total: {ton(issueSourceTotal)}</div>
             <div>Source: {selectedSourceSilos.map((silo: any) => silo.name).join(", ") || "—"}</div>
             <div>
               {w("Cooker")}:{" "}
@@ -4668,7 +4668,7 @@ export function CookerWorkflow({
                 .filter(Boolean)
                 .join(", ")}
             </div>
-            <div>Destination total: {qtl(issueDestinationTotal)}</div>
+            <div>Destination total: {ton(issueDestinationTotal)}</div>
             <div>Process: {sentenceCaseProcess(selectedSourceBatches[0]?.process)}</div>
             <RouteNotice messages={routeNotices} />
           </div>

@@ -223,28 +223,28 @@ function MillPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-lg font-semibold">{transfer.batch_number}</div>
-            <div className="mt-1 text-sm text-muted-foreground">{transfer.quantity} {' '}{t("qtl •")}{' '}{transfer.variety || "—"} • {millProcessText(transfer.process)}</div>
+            <div className="mt-1 text-sm text-muted-foreground">{transfer.quantity} {' '}{t("ton •")}{' '}{transfer.variety || "—"} • {millProcessText(transfer.process)}</div>
             <div className="mt-1 text-xs text-muted-foreground">{t("Issued:")}{' '}{new Date(transfer.issued_at).toLocaleString(getIntlLocale())}</div>
           </div>
           <Button variant="outline" onClick={() => setAnalysisTransfer(transfer)}>{t("Analysis")}{analysis.length ? ` (${analysis.length})` : ""}</Button>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-4 rounded-md border border-border bg-muted/50 p-3 text-sm">
           <div><div className="text-xs text-muted-foreground">{t("Batch")}</div><div className="font-medium">{transfer.batch_number}</div></div>
-          <div><div className="text-xs text-muted-foreground">{t("Into the mill")}</div><div className="font-medium">{transfer.quantity} {' '}{t("qtl")}</div></div>
+          <div><div className="text-xs text-muted-foreground">{t("Into the mill")}</div><div className="font-medium">{transfer.quantity} {' '}{t("ton")}</div></div>
           <div><div className="text-xs text-muted-foreground">{t("Variety")}</div><div className="font-medium">{transfer.variety || "—"}</div></div>
           <div><div className="text-xs text-muted-foreground">{t("Process")}</div><div className="font-medium">{millProcessText(transfer.process)}</div></div>
         </div>
         <div className="mt-3 text-sm">
           <span className="text-muted-foreground">{t("Paddy batches inside")}: </span>
           {sources.length
-            ? sources.map((source) => `${source.paddy_batches?.batch_number || source.batch_name || t("Paddy batch")} (${Number(source.quantity)} ${t("qtl")})`).join(", ")
+            ? sources.map((source) => `${source.paddy_batches?.batch_number || source.batch_name || t("Paddy batch")} (${Number(source.quantity)} ${t("ton")})`).join(", ")
             : "—"}
         </div>
         <MillBatchReportLink name={transfer.batch_number} className="mt-1 text-sm" />
         {stored.length ? (
           <div className="mt-3 text-sm">
             <span className="text-muted-foreground">{t("Rice stored in")}: </span>
-            {stored.map((row) => `${row.storage_places?.name ?? "—"} (${Number(row.quantity)} ${t("qtl")})`).join(", ")}
+            {stored.map((row) => `${row.storage_places?.name ?? "—"} (${Number(row.quantity)} ${t("ton")})`).join(", ")}
           </div>
         ) : null}
         {analysis.length ? <div className="mt-3 text-xs text-muted-foreground">{t("Analysis recorded:")}{' '}{analysis.map((item: any) => item.stage).join(", ")}</div> : <div className="mt-3 text-xs text-muted-foreground">{t("No analysis recorded")}</div>}
@@ -295,7 +295,7 @@ function MillPage() {
                         <div className="truncate font-medium">{entry.sourceLabel || t("Batch")}</div>
                         <div className="text-sm text-muted-foreground">{entry.variety || "—"} • {sentenceCaseProcess(entry.processStage)}{entry.processDone ? ` • ${entry.processDone}` : ""}</div>
                       </div>
-                      <div className="shrink-0 font-medium">{Number(Number(entry.quantity).toFixed(3))} {t("qtl")}</div>
+                      <div className="shrink-0 font-medium">{Number(Number(entry.quantity).toFixed(3))} {t("ton")}</div>
                     </li>
                   ))}
                 </ul>
@@ -303,7 +303,7 @@ function MillPage() {
                 <div className="text-sm text-muted-foreground">{t("No batches are recorded in this silo.")}</div>
               )}
               <div className="max-w-sm space-y-2">
-                <Label htmlFor="mill-issue-quantity">{t("Quantity to issue (qtl)")}</Label>
+                <Label htmlFor="mill-issue-quantity">{t("Quantity to issue (ton)")}</Label>
                 <QuickFillChips value={issueQuantity} onChange={(next) => setIssueQuantity(String(next))} max={sourceQuantity} fills={[{ label: t("Whole silo"), value: sourceQuantity }]} />
                 <Input id="mill-issue-quantity" type="number" inputMode="decimal" min={0} step="any" value={issueQuantity} onChange={(event) => setIssueQuantity(event.target.value)} />
                 <p className="text-xs text-muted-foreground">{t("Taken from the oldest batch first. Everything issued together becomes one Mill Batch.")}</p>
@@ -369,7 +369,7 @@ function StoreRice({
               </Select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor={`mill-rice-${transfer.id}-${index}`}>{t("Rice (qtl)")}</Label>
+              <Label htmlFor={`mill-rice-${transfer.id}-${index}`}>{t("Rice (ton)")}</Label>
               <Input
                 id={`mill-rice-${transfer.id}-${index}`}
                 type="number"
@@ -408,7 +408,7 @@ function StoreRice({
           {t("Add another place")}
         </Button>
         <div className="text-sm text-muted-foreground">
-          {t("Rice to store")}: {plan.stored} {t("qtl")} · {t("went into the mill")}: {issued} {t("qtl")}
+          {t("Rice to store")}: {plan.stored} {t("ton")} · {t("went into the mill")}: {issued} {t("ton")}
         </div>
       </div>
       {plan.error && picked.length > 0 ? <p className="text-sm text-destructive">{t(plan.error)}</p> : null}

@@ -52,19 +52,24 @@ export function inr(n: number | string | null | undefined): string {
   }).format(v);
 }
 
-export function qtlToTon(n: number | string | null | undefined): number {
+/** Weights are saved in tons. The weighbridge works in kg and rates are per quintal. */
+export const KG_PER_TON = 1000;
+export const KG_PER_QTL = 100;
+
+export function tonToKg(n: number | string | null | undefined): number {
   const v = typeof n === "string" ? Number(n) : (n ?? 0);
-  return Number.isFinite(v) ? v : 0;
+  return Number.isFinite(v) ? Math.round(v * KG_PER_TON * 1000) / 1000 : 0;
 }
 
-export function tonToQtl(n: number | string | null | undefined): number {
+export function kgToTon(n: number | string | null | undefined): number {
   const v = typeof n === "string" ? Number(n) : (n ?? 0);
-  return Number.isFinite(v) ? v : 0;
+  return Number.isFinite(v) ? v / KG_PER_TON : 0;
 }
 
-export function qtl(n: number | string | null | undefined, digits = 2): string {
+/** Formats a weight that is already in kg. */
+export function kg(n: number | string | null | undefined, digits = 2): string {
   const v = typeof n === "string" ? Number(n) : (n ?? 0);
-  const unit = getAppLanguage() === "te" ? "క్వింటాళ్లు" : "qtl";
+  const unit = getAppLanguage() === "te" ? "కిలోలు" : "kg";
   if (!isFinite(v)) return `0 ${unit}`;
   return `${v.toLocaleString(getIntlLocale(), { maximumFractionDigits: digits })} ${unit}`;
 }

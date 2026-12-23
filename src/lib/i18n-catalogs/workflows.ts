@@ -195,7 +195,7 @@ export const teWorkflows: Record<string, string> = {
   "· Rice:": "· బియ్యం:",
   "· Source:": "· మూలం:",
   "· Stage:": "· దశ:",
-  "qtl •": "క్వింటాల్ •",
+  "ton •": "టన్నులు •",
   "ton →": "టన్నులు →",
   at: "వద్ద",
   by: "ద్వారా",

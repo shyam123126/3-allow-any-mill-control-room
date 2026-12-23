@@ -20,7 +20,7 @@ import { StorageActivityCard } from "@/components/storage-activity-card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
-import { qtl, ton, fmtDate, sentenceCaseProcess } from "@/lib/format";
+import { ton, fmtDate, sentenceCaseProcess } from "@/lib/format";
 import { buildPaddyEntries, getDerivedQty } from "@/lib/inventory";
 import { PLACE_KIND_LABELS } from "@/lib/storage-moves";
 import { isPlacePicked, placePickKinds } from "@/lib/place-picks";
@@ -975,9 +975,9 @@ function Production() {
                       <Badge variant="secondary" className="bg-emerald/10 text-emerald-900 border-emerald-200">{ip.paddy_batches?.variety || "Unknown"}</Badge>
                     </TableCell>
                     <TableCell className="text-sm font-mono">{getIssuedLot(ip) || "—"}</TableCell>
-                    <TableCell className="text-right font-mono text-sm">{qtl(ip.issued_qty || 0)}</TableCell>
-                    <TableCell className="text-right font-mono text-sm">{qtl(ip.used_qty || 0)}</TableCell>
-                    <TableCell className={`text-right font-mono text-sm ${remaining > 0 ? "text-green-600" : "text-gray-400"}`}>{qtl(remaining)}</TableCell>
+                    <TableCell className="text-right font-mono text-sm">{ton(ip.issued_qty || 0)}</TableCell>
+                    <TableCell className="text-right font-mono text-sm">{ton(ip.used_qty || 0)}</TableCell>
+                    <TableCell className={`text-right font-mono text-sm ${remaining > 0 ? "text-green-600" : "text-gray-400"}`}>{ton(remaining)}</TableCell>
                   </TableRow>
                   {issueAdjustmentRow(ip.id)}
                   </Fragment>
@@ -1122,7 +1122,7 @@ function Production() {
                 {selectedPaddySiloRow ? (
                   <div className="text-xs text-muted-foreground">
                     {selectedPaddySiloHasCapacity ? (
-                      <>{t("Available capacity:")}{' '}{qtl(selectedPaddySiloAvailable ?? 0)}</>
+                      <>{t("Available capacity:")}{' '}{ton(selectedPaddySiloAvailable ?? 0)}</>
                     ) : (
                       <><span className="font-semibold">{t("Capacity not set.")}</span> {' '}{t("Configure this silo in Storage before issuing.")}</>
                     )}
@@ -1397,9 +1397,9 @@ function Production() {
                     <Badge variant="secondary" className="bg-emerald/10 text-emerald-900 border-emerald-200">{ip.paddy_batches?.variety || "Unknown"}</Badge>
                   </TableCell>
                   <TableCell className="text-sm font-mono">{getIssuedLot(ip) || "—"}</TableCell>
-                  <TableCell className="text-right font-mono text-sm">{qtl(ip.issued_qty || 0)}</TableCell>
-                  <TableCell className="text-right font-mono text-sm">{qtl(ip.used_qty || 0)}</TableCell>
-                  <TableCell className={`text-right font-mono text-sm ${remaining > 0 ? "text-green-600" : "text-gray-400"}`}>{qtl(remaining)}</TableCell>
+                  <TableCell className="text-right font-mono text-sm">{ton(ip.issued_qty || 0)}</TableCell>
+                  <TableCell className="text-right font-mono text-sm">{ton(ip.used_qty || 0)}</TableCell>
+                  <TableCell className={`text-right font-mono text-sm ${remaining > 0 ? "text-green-600" : "text-gray-400"}`}>{ton(remaining)}</TableCell>
                 </TableRow>
                 {issueAdjustmentRow(ip.id)}
                 </Fragment>
@@ -1434,8 +1434,8 @@ function Production() {
                 <TableCell className="text-sm font-mono">{(r as any).paddy_batches?.paddy_intakes?.[0]?.lot_number || "—"}</TableCell>
                 <TableCell className="text-sm">{battiById.get(r.batti_id) ?? "-"}</TableCell>
                 <TableCell className="text-sm">{fmtDate(r.run_date)}</TableCell>
-                <TableCell className="text-right font-mono text-sm">{qtl(r.paddy_used_qtl)}</TableCell>
-                <TableCell className="text-right font-mono text-sm">{qtl(r.rice_qtl)}</TableCell>
+                <TableCell className="text-right font-mono text-sm">{ton(r.paddy_used_qtl)}</TableCell>
+                <TableCell className="text-right font-mono text-sm">{ton(r.rice_qtl)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

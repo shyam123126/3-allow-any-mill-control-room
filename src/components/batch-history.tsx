@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { fmtDateTime, formatDurationHHMMSS, qtl, sentenceCaseProcess } from "@/lib/format";
+import { fmtDateTime, formatDurationHHMMSS, ton, sentenceCaseProcess } from "@/lib/format";
 import { STEP_EQUIPMENT, doneRuns, minutesText, planText, processPlan, routeReview, stepTimeText } from "@/lib/processes";
 import { useProcesses } from "@/lib/use-processes";
 
@@ -209,7 +209,7 @@ export function BatchHistory({
               </div>
               <div className="text-muted-foreground">
                 {sentenceCaseProcess(stage.process) || "—"} · {stage.variety || "—"}
-                {stage.quantity != null ? ` · ${qtl(stage.quantity)}` : ""}
+                {stage.quantity != null ? ` · ${ton(stage.quantity)}` : ""}
               </div>
               {stage.runs.map((run, index) => (
                 <div key={`${stage.stage_id}-run-${index}`}>
@@ -225,7 +225,7 @@ export function BatchHistory({
                     <div key={item.id}>
                       <span className="font-medium">{item.direction === "add" ? "Addition" : "Deduction"}:</span>{" "}
                       {item.direction === "add" ? "+" : "−"}
-                      {qtl(item.quantity)} · {item.reason}
+                      {ton(item.quantity)} · {item.reason}
                       {item.source || item.destination ? ` · ${item.source ?? "—"} → ${item.destination ?? "—"}` : ""}
                     </div>
                   ))}

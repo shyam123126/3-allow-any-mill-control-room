@@ -137,7 +137,7 @@ function StorageActivityCardWithQuery(
           eventType: "loading_started",
           label: t("Loading Started"),
           quantity: Number(props.loading_qty_qtl || props.quantity || 0),
-          unit: "qtl",
+          unit: "ton",
           timestamp: String(
             props.loading_started_at || props.loaded_at || new Date().toISOString(),
           ),
@@ -158,7 +158,7 @@ function StorageActivityCardWithQuery(
             eventType: "loaded",
             label: t("Loaded"),
             quantity: Number(props.quantity || 0),
-            unit: "qtl",
+            unit: "ton",
             timestamp: String(props.loaded_at || new Date().toISOString()),
             workflowType: "storage",
             workflowId: null,

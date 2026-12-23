@@ -116,7 +116,7 @@ export function TransferAdjustmentsEditor({
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2">
               <div className="min-w-0 truncate font-medium">{destination.name}</div>
               <div className="shrink-0 text-muted-foreground">
-                {t("Sent")}: {Number(destination.quantity.toFixed(3))} {t("qtl")}
+                {t("Sent")}: {Number(destination.quantity.toFixed(3))} {t("ton")}
               </div>
             </div>
             {mine.map((entry) => {
@@ -155,10 +155,10 @@ export function TransferAdjustmentsEditor({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor={`${entry.key}-qtl`} className="text-xs">{t("qtl")}</Label>
+                    <Label htmlFor={`${entry.key}-qtl`} className="text-xs">{t("ton")}</Label>
                     <NumberBox
                       id={`${entry.key}-qtl`}
-                      label={`${name} ${t("qtl")}`}
+                      label={`${name} ${t("ton")}`}
                       disabled={disabled}
                       value={entry.quantity}
                       onCommit={(quantity) => update(entry.key, { quantity })}
@@ -190,7 +190,7 @@ export function TransferAdjustmentsEditor({
                 </Button>
               </div>
               <div className="grid grid-cols-[auto_6.5rem] items-center gap-2">
-                <Label htmlFor={arrivesId}>{t("Arrives (qtl)")}</Label>
+                <Label htmlFor={arrivesId}>{t("Arrives (ton)")}</Label>
                 <Input
                   id={arrivesId}
                   type="number"
@@ -259,14 +259,14 @@ export function AdjustmentLines({
         return (
           <li key={row.id}>
             <span className="font-medium">
-              {row.direction === "add" ? "+" : "−"} {Number(row.quantity)} {t("qtl")}
+              {row.direction === "add" ? "+" : "−"} {Number(row.quantity)} {t("ton")}
             </span>{" "}
             · {row.reason}
             {place ? ` · ${place}` : ""}
             {row.base_quantity != null && row.received_quantity != null ? (
               <span className="text-muted-foreground">
                 {" "}
-                ({t("sent")} {Number(row.base_quantity)} → {t("arrived")} {Number(row.received_quantity)} {t("qtl")})
+                ({t("sent")} {Number(row.base_quantity)} → {t("arrived")} {Number(row.received_quantity)} {t("ton")})
               </span>
             ) : null}
           </li>

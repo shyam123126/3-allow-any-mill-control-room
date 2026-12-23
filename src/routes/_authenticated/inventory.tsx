@@ -5,7 +5,7 @@ import { supabase } from "@/lib/db";
 import { computeInventoryFallback, getInventoryQuantity, sumTodayProduction, sumTodaySales, INVENTORY_PRODUCTS } from "@/lib/inventory";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
-import { qtl } from "@/lib/format";
+import { ton } from "@/lib/format";
 import { Boxes } from "lucide-react";
 import { useRoles, useSession } from "@/lib/auth";
 import { useLanguage } from "@/lib/language";
@@ -84,14 +84,14 @@ function Page() {
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="text-xs font-mono uppercase tracking-wider text-muted-foreground">{labels[product]}</div>
-                    <div className="mt-2 text-3xl font-bold font-mono tabular-nums">{qtl(quantity)}</div>
+                    <div className="mt-2 text-3xl font-bold font-mono tabular-nums">{ton(quantity)}</div>
                   </div>
                   <Boxes className="h-5 w-5 text-accent" />
                 </div>
                 <div className={`mt-4 grid ${hideSold ? "grid-cols-1" : "grid-cols-2"} gap-2 text-xs`}>
-                  <div className="rounded bg-success/10 p-2"><div className="text-muted-foreground">{t("Produced Today")}</div><div className="font-mono font-semibold">{qtl(sumTodayProduction(product, prodToday ?? []))}</div></div>
+                  <div className="rounded bg-success/10 p-2"><div className="text-muted-foreground">{t("Produced Today")}</div><div className="font-mono font-semibold">{ton(sumTodayProduction(product, prodToday ?? []))}</div></div>
                   {!hideSold && (
-                    <div className="rounded bg-destructive/10 p-2"><div className="text-muted-foreground">{t("Sold Today")}</div><div className="font-mono font-semibold">{qtl(sumTodaySales(product, salesToday ?? []))}</div></div>
+                    <div className="rounded bg-destructive/10 p-2"><div className="text-muted-foreground">{t("Sold Today")}</div><div className="font-mono font-semibold">{ton(sumTodaySales(product, salesToday ?? []))}</div></div>
                   )}
                 </div>
               </Card>

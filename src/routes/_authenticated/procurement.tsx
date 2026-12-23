@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
-import { qtl, fmtDate, fmtAmount, inr } from "@/lib/format";
+import { ton, fmtDate, fmtAmount, inr } from "@/lib/format";
 import { DryingPanel } from "@/components/drying-panel";
 import { useRoles, useSession } from "@/lib/auth";
 import { useLanguage } from "@/lib/language";
@@ -93,7 +93,7 @@ function Procurement() {
                 <SelectTrigger><SelectValue placeholder={t("Select batch")}/></SelectTrigger>
                 <SelectContent>
                   {(batches ?? []).map((b: any) => (
-                    <SelectItem key={b.id} value={b.id}>{b.batch_number} · {b.owner_name} · {qtl(b.net_quantity_qtl)}</SelectItem>
+                    <SelectItem key={b.id} value={b.id}>{b.batch_number} · {b.owner_name} · {ton(b.net_quantity_qtl)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

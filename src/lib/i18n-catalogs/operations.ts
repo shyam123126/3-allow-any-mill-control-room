@@ -45,7 +45,7 @@ export const teOperations: Record<string, string> = {
   "Storage Decision": "నిల్వ నిర్ణయం",
   "Stored Directly": "నేరుగా నిల్వ చేయబడింది",
   "Direct to Plant": "నేరుగా ప్లాంట్‌కు",
-  "Gross Weight (qtl)": "స్థూల బరువు (క్వింటాల్)",
+  "Gross Weight (kg)": "స్థూల బరువు (కిలోలు)",
   "Equivalent ton": "సమాన టన్నులు",
   Remarks: "వ్యాఖ్యలు",
   "Add another truck": "మరొక ట్రక్ జోడించండి",
@@ -68,11 +68,11 @@ export const teOperations: Record<string, string> = {
   Cancel: "రద్దు చేయండి",
   "Bag Size": "బ్యాగ్ పరిమాణం",
   "Number of Bags": "బ్యాగ్‌ల సంఖ్య",
-  "Tare Weight (qtl)": "టేర్ బరువు (క్వింటాల్)",
-  "Net Quantity (qtl)": "నికర పరిమాణం (క్వింటాల్)",
-  qtl: "క్వింటాళ్లు",
-  "Deduction Qty (qtl)": "తగ్గింపు పరిమాణం (క్వింటాల్)",
-  "Payable (for payment) — Net Payable After Deduction (qtl)":
+  "Tare Weight (kg)": "టేర్ బరువు (కిలోలు)",
+  "Net Quantity (kg)": "నికర పరిమాణం (కిలోలు)",
+  kg: "కిలోలు",
+  "Deduction Qty (kg)": "తగ్గింపు పరిమాణం (కిలోలు)",
+  "Payable (for payment) — Net Payable After Deduction (kg)":
     "చెల్లించవలసినది — తగ్గింపు తర్వాత నికర చెల్లింపు (క్వింటాల్)",
   "Godown Storage Photo (optional) — upload or take a photo":
     "గోదాం నిల్వ ఫోటో (ఐచ్ఛికం) — ఫోటో అప్‌లోడ్ చేయండి లేదా తీయండి",

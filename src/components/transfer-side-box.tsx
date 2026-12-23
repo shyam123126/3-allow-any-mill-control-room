@@ -12,7 +12,7 @@ function text(value: unknown): string {
 }
 
 function qty(value: number): string {
-  return `${Number(value.toFixed(3))} qtl`;
+  return `${Number(value.toFixed(3))} ton`;
 }
 
 /** What one side of a transfer holds: variety, process and process done of each batch. */

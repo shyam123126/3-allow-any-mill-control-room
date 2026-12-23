@@ -12,7 +12,7 @@ export type AdjustmentEntry = {
   destinationId: string;
   direction: AdjustmentDirection;
   reason: string;
-  /** Quantity in quintals. */
+  /** Quantity in tons. */
   quantity: number;
 };
 

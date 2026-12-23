@@ -28,7 +28,7 @@ export const BADGE_GROUPS = [
   },
   {
     key: "quantity_step",
-    title: "Add quantity (qtl)",
+    title: "Add quantity (ton)",
     where: "Plant — Issue and Unload",
     kind: "step",
     defaults: [10, 50],

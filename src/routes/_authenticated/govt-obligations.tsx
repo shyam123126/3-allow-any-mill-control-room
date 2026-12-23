@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { qtl, fmtDate } from "@/lib/format";
+import { ton, fmtDate } from "@/lib/format";
 import { toast } from "sonner";
 import { filterBySearch, sortByKey, SortDirection, paginate } from "@/lib/table-utils";
 import { TableSortHeader } from "@/components/table-sort-header";
@@ -153,15 +153,15 @@ function Page() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
         <Card className="p-3 text-center">
           <div className="text-xs text-muted-foreground">{t("Paddy Received")}</div>
-          <div className="text-lg font-mono font-semibold">{qtl(paddyTotals?.paddy_received_qtl || 0)}</div>
+          <div className="text-lg font-mono font-semibold">{ton(paddyTotals?.paddy_received_qtl || 0)}</div>
         </Card>
         <Card className="p-3 text-center">
           <div className="text-xs text-muted-foreground">{t("Rice Due (67%)")}</div>
-          <div className="text-lg font-mono font-semibold">{qtl(((paddyTotals?.paddy_received_qtl || 0) * 0.67))}</div>
+          <div className="text-lg font-mono font-semibold">{ton(((paddyTotals?.paddy_received_qtl || 0) * 0.67))}</div>
         </Card>
         <Card className="p-3 text-center">
           <div className="text-xs text-muted-foreground">{t("Rice Returned")}</div>
-          <div className="text-lg font-mono font-semibold">{qtl(riceTotals?.rice_returned_qtl || 0)}</div>
+          <div className="text-lg font-mono font-semibold">{ton(riceTotals?.rice_returned_qtl || 0)}</div>
         </Card>
       </div>
 
@@ -252,7 +252,7 @@ function Page() {
                 {(pagePaddy ?? []).map((row: any) => (
                   <TableRow key={row.id}>
                     <TableCell className="font-medium">{row.paddy_batches?.govt_agencies?.name || "—"}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{qtl(row.net_quantity_qtl)}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{ton(row.net_quantity_qtl)}</TableCell>
                     <TableCell>{row.truck_number || "—"}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{fmtDate(row.intake_date)}</TableCell>
                     <TableCell>{row.remarks || "—"}</TableCell>
@@ -358,7 +358,7 @@ function Page() {
                 {(pageRice ?? []).map((row: any) => (
                   <TableRow key={row.id}>
                     <TableCell className="font-medium">{row.govt_agencies?.name || "—"}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{qtl(row.quantity_qtl)}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{ton(row.quantity_qtl)}</TableCell>
                     <TableCell>{row.truck_number || "—"}{row.source_place_name ? <span className="block text-xs text-muted-foreground">{t("Loaded from")}: {row.source_place_name}</span> : null}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{fmtDate(row.sale_date)}</TableCell>
                   </TableRow>

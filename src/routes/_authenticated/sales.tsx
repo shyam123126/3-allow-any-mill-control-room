@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StorageActivityCard } from "@/components/storage-activity-card";
 import { toast } from "sonner";
-import { inr, qtl, ton, fmtDate, fmtAmount } from "@/lib/format";
+import { inr, ton, fmtDate, fmtAmount } from "@/lib/format";
 import { PLACE_KIND_LABELS, placeEntries } from "@/lib/storage-moves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
 import { SELLABLE_PLACE_KINDS, allocateSaleLots, saleLotLabel, sellableRiceLots } from "@/lib/rice-sales";
@@ -632,7 +632,7 @@ function Sales() {
                             <div className="flex items-center justify-between gap-3">
                               <div className="min-w-0">
                                 <div className="font-medium text-sm">{row.batchNumber}{row.unpolished ? <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">{t('Unpolished')}</span> : null}</div>
-                                <div className="text-xs text-muted-foreground">{qtl(row.availableQty)} {t('available')}</div>
+                                <div className="text-xs text-muted-foreground">{ton(row.availableQty)} {t('available')}</div>
                               </div>
                               <div className="text-xs text-muted-foreground">{row.completedAt ? fmtDate(row.completedAt) : "—"}</div>
                             </div>
@@ -723,7 +723,7 @@ function Sales() {
                         <div className="text-xs text-muted-foreground">{fmtDate(load.sale_date)} · {PRODUCT_LABELS[load.product]}</div>
                       </div>
                       <div className="text-right text-sm text-foreground">
-                        <div>{qtl(load.quantity_qtl)}</div>
+                        <div>{ton(load.quantity_qtl)}</div>
                         {load.truck_number ? <div className="text-xs text-muted-foreground">{load.truck_number}</div> : null}
                       </div>
                     </div>

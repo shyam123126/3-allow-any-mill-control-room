@@ -4,7 +4,7 @@ import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { qtl, ton, fmtDate, fmtDateTime, fmtAmount, inr, pct } from "@/lib/format";
+import { kg, ton, tonToKg, fmtDate, fmtDateTime, fmtAmount, inr, pct } from "@/lib/format";
 import { GodownPhotoThumb } from "@/components/godown-photo-input";
 import {
   Dialog,
@@ -548,7 +548,7 @@ function BatchDetail() {
             {t("TOTAL RECEIVED")}
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums mt-1">
-            {qtl(batch.net_quantity_qtl, 3)}
+            {ton(batch.net_quantity_qtl, 3)}
           </div>
         </Card>
         <Card className="p-4">
@@ -556,7 +556,7 @@ function BatchDetail() {
             {t("REMAINING")}
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-primary">
-            {qtl(batch.remaining_qtl, 3)}
+            {ton(batch.remaining_qtl, 3)}
           </div>
         </Card>
         <Card className="p-4">
@@ -564,10 +564,10 @@ function BatchDetail() {
             {t("ISSUED")}
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums mt-1">
-            {qtl(productionRequestedTotal, 3)}
+            {ton(productionRequestedTotal, 3)}
           </div>
           <div className="text-xs text-muted-foreground mt-1">
-            {t("Issued remaining:")} {qtl(issuedRemaining, 3)}
+            {t("Issued remaining:")} {ton(issuedRemaining, 3)}
           </div>
         </Card>
         <Card className="p-4">
@@ -667,12 +667,12 @@ function BatchDetail() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">{t("Gross")}</span>
-                    <span className="font-mono tabular-nums">{qtl(i.gross_weight_qtl)}</span>
+                    <span className="font-mono tabular-nums">{kg(tonToKg(i.gross_weight_qtl))}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">{t("Net")}</span>
                     <span className="font-mono tabular-nums font-semibold">
-                      {qtl(i.net_quantity_qtl)}
+                      {kg(tonToKg(i.net_quantity_qtl))}
                     </span>
                   </div>
                 </div>
@@ -747,7 +747,7 @@ function BatchDetail() {
                       </span>
                     </div>
                     <div className="text-xs text-muted-foreground font-mono">
-                      {t("paddy")} {qtl(r.paddy_used_qtl)} {t("→ rice")} {qtl(r.rice_qtl)}
+                      {t("paddy")} {ton(r.paddy_used_qtl)} {t("→ rice")} {ton(r.rice_qtl)}
                     </div>
                   </div>
                 ))}

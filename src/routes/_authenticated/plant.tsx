@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { qtl, ton, fmtDateTime, sentenceCaseProcess } from "@/lib/format";
+import { ton, fmtDateTime, sentenceCaseProcess } from "@/lib/format";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
 import { getIntlLocale } from "@/lib/language-settings";
@@ -3973,7 +3973,7 @@ function PlantPage() {
                     ) : null}
                   </div>
                   <Badge variant="secondary">
-                    {qtl(fromTotal)} → {qtl(toTotal)} {Math.abs(fromTotal - toTotal) < 0.0001 ? "✓" : "✗"}
+                    {ton(fromTotal)} → {ton(toTotal)} {Math.abs(fromTotal - toTotal) < 0.0001 ? "✓" : "✗"}
                   </Badge>
                 </div>
                 <div className={`grid gap-3 rounded-md border ${tone} ${transferred ? "bg-green-100/70" : "bg-blue-100/70"} p-3 text-sm sm:grid-cols-2`}>
@@ -3998,7 +3998,7 @@ function PlantPage() {
                       <div className="font-medium">{t("DRIED PLANT BATCH")}{' '}{activeBatch.driedBatchNumber}</div>
                       {(activeBatch.sourceDetails ?? []).map((source: any, idx: number) => (
                         <div key={idx} className="text-xs text-muted-foreground">
-                          {t("PLANT BATCH")} {source.plantBatchNumber} · {qtl(source.sourceQuantity)}
+                          {t("PLANT BATCH")} {source.plantBatchNumber} · {ton(source.sourceQuantity)}
                         </div>
                       ))}
                       <div className="text-muted-foreground">{ton(fromTotal)}</div>
@@ -5290,7 +5290,7 @@ function PlantPage() {
                         <div className="rounded-2xl border border-border bg-white p-3">
                           <div className="font-semibold text-base">{t("DRIED PLANT BATCH")}</div>
                           <div className="text-sm text-muted-foreground">
-                            {t("Batch")}{' '}{batch.batch_number} • {qtl(currentBatchQty)}
+                            {t("Batch")}{' '}{batch.batch_number} • {ton(currentBatchQty)}
                           </div>
                         </div>
 
@@ -5298,7 +5298,7 @@ function PlantPage() {
                         <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
                           <div className="font-medium">{t("Dryer Details")}</div>
                           <div>{t("Dryer:")}{' '}{batch.dryerName}</div>
-                          <div>{t("Total Quantity:")}{' '}{qtl(currentBatchQty)}</div>
+                          <div>{t("Total Quantity:")}{' '}{ton(currentBatchQty)}</div>
                           {batch.uniqueProcesses && batch.uniqueProcesses.length > 0 && (
                             <div>{t("Process:")}{' '}{batch.uniqueProcesses.map((p: string) => sentenceCaseProcess(normalizeProcess(p))).join(", ")}</div>
                           )}
@@ -5318,7 +5318,7 @@ function PlantPage() {
                             {batch.sourceDetails.map((source: any, idx: number) => (
                               <div key={idx} className="border-t border-slate-200 pt-2 first:border-t-0 first:pt-0">
                                 <div className="font-semibold text-slate-700">{source.plantBatchNumber}</div>
-                                <div>{t("Qty:")}{' '}{qtl(source.sourceQuantity)}</div>
+                                <div>{t("Qty:")}{' '}{ton(source.sourceQuantity)}</div>
                                 {source.process && <div>{t("Process:")}{' '}{sentenceCaseProcess(normalizeProcess(source.process))}</div>}
                                 {source.variety && <div>{t("Variety:")}{' '}{source.variety}</div>}
                               </div>
@@ -5593,7 +5593,7 @@ function PlantPage() {
                                           <QuickFillChips
                                             value={targetQuantities[String(dest.id)]}
                                             max={room}
-                                            fills={[{ label: `⚡ ${t("Match Source")}: ${qtl(match)}`, value: match }]}
+                                            fills={[{ label: `⚡ ${t("Match Source")}: ${ton(match)}`, value: match }]}
                                             onChange={(next) => {
                                               setUnloadTargetQuantities((s) => ({
                                                 ...s,

@@ -29,7 +29,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
-import { qtl, ton, fmtDate, fmtDateTime, pct, sentenceCaseProcess } from "@/lib/format";
+import { ton, fmtDate, fmtDateTime, pct, sentenceCaseProcess } from "@/lib/format";
 import { buildRiceEntries } from "@/lib/inventory";
 import { Info, Check, Pencil, Trash2, ArrowRight } from "lucide-react";
 import { sortByKey, SortDirection, paginate } from "@/lib/table-utils";
@@ -475,10 +475,10 @@ function Page() {
                     <TableCell className="text-xs">{group.processLabel}</TableCell>
                     <TableCell className="text-xs font-mono">{group.lotDisplay}</TableCell>
                     <TableCell className="text-right font-mono tabular-nums">
-                      {qtl(group.totalPaddyUsed)}
+                      {ton(group.totalPaddyUsed)}
                     </TableCell>
                     <TableCell className="text-right font-mono tabular-nums">
-                      {qtl(group.totalRice)}
+                      {ton(group.totalRice)}
                     </TableCell>
                     <TableCell className="text-right font-mono tabular-nums">
                       {group.recoveryPct ? pct(group.recoveryPct) : "—"}
@@ -548,7 +548,7 @@ function Page() {
                     {t("Issued quantity:")}{" "}
                     <span className="font-mono">
                       {selectedInputBatch?.issuedQty != null
-                        ? qtl(selectedInputBatch.issuedQty)
+                        ? ton(selectedInputBatch.issuedQty)
                         : "—"}
                     </span>
                   </div>
@@ -556,7 +556,7 @@ function Page() {
                     {t("Total recorded paddy used in production:")}{" "}
                     <span className="font-mono">
                       {selectedInputBatch?.totalPaddyUsed != null
-                        ? qtl(selectedInputBatch.totalPaddyUsed)
+                        ? ton(selectedInputBatch.totalPaddyUsed)
                         : "—"}
                     </span>
                   </div>
@@ -576,8 +576,8 @@ function Page() {
                         <span className="font-mono">{fmtDate(detail.runDate)}</span>
                       </div>
                       <div className="text-xs font-mono text-muted-foreground">
-                        {t("Paddy used:")} {qtl(detail.paddyUsed)} {t("· Rice:")}{" "}
-                        {qtl(detail.riceQty)}
+                        {t("Paddy used:")} {ton(detail.paddyUsed)} {t("· Rice:")}{" "}
+                        {ton(detail.riceQty)}
                       </div>
                     </div>
                   ))}
@@ -705,8 +705,8 @@ function RicePanel() {
                         </>
                       );
                     })()}
-                    <TableCell className="text-right font-mono">{qtl(rb.quantity_qtl)}</TableCell>
-                    <TableCell className="text-right font-mono">{qtl(rb.remaining_qtl)}</TableCell>
+                    <TableCell className="text-right font-mono">{ton(rb.quantity_qtl)}</TableCell>
+                    <TableCell className="text-right font-mono">{ton(rb.remaining_qtl)}</TableCell>
                     <TableCell>
                       {rb.rice_silo_id
                         ? (riceSilos ?? []).find((s: any) => s.id === rb.rice_silo_id)?.name
@@ -1099,7 +1099,7 @@ function IssueToPolisherForm({
             <div className="flex items-center justify-between mb-3">
               <div className="text-lg font-semibold">{t("Batches in selected silos")}</div>
               <div className="text-sm text-muted-foreground">
-                {t("Total available:")} {qtl(totalAvailable)}
+                {t("Total available:")} {ton(totalAvailable)}
               </div>
             </div>
             {hasNoStock ? (
@@ -1128,10 +1128,10 @@ function IssueToPolisherForm({
                             "—"}
                         </TableCell>
                         <TableCell className="font-mono">
-                          {qtl(Number(b.quantity_qtl || 0))}
+                          {ton(Number(b.quantity_qtl || 0))}
                         </TableCell>
                         <TableCell className="font-mono">
-                          {qtl(Number(b.remaining_qtl || 0))}
+                          {ton(Number(b.remaining_qtl || 0))}
                         </TableCell>
                         <TableCell>{b.created_at ? fmtDateTime(b.created_at) : "—"}</TableCell>
                       </TableRow>
@@ -1224,7 +1224,7 @@ function IssueToPolisherForm({
               </div>
               <div className="rounded-lg border border-border bg-muted p-4">
                 <div className="text-sm text-muted-foreground">{t("Available Stock")}</div>
-                <div className="text-xl font-semibold">{qtl(totalAvailable)}</div>
+                <div className="text-xl font-semibold">{ton(totalAvailable)}</div>
               </div>
             </div>
           </div>
@@ -1255,9 +1255,9 @@ function IssueToPolisherForm({
                       .map((row: any) => (
                         <TableRow key={row.id} className="hover:bg-muted/20">
                           <TableCell className="font-mono">{row.batch_number}</TableCell>
-                          <TableCell className="font-mono">{qtl(row.allocatedQty)}</TableCell>
+                          <TableCell className="font-mono">{ton(row.allocatedQty)}</TableCell>
                           <TableCell className="font-mono">
-                            {qtl(row.remainingAfterIssue)}
+                            {ton(row.remainingAfterIssue)}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -1429,7 +1429,7 @@ function IssueToPolisherForm({
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div>
-                  {t("Issue")} {qtl(qtyNum)} {t("from selected silos:")}{" "}
+                  {t("Issue")} {ton(qtyNum)} {t("from selected silos:")}{" "}
                   {selectedSilos.map((s) => s.name).join(", ")}?
                 </div>
                 <div>
@@ -1439,7 +1439,7 @@ function IssueToPolisherForm({
                       .filter((row: any) => row.allocatedQty > 0)
                       .map((row: any) => (
                         <li key={row.id}>
-                          {row.batch_number} → {qtl(row.allocatedQty)}
+                          {row.batch_number} → {ton(row.allocatedQty)}
                         </li>
                       ))}
                   </ul>
@@ -1712,7 +1712,7 @@ function CompletePolishingBatchForm({
             <SelectContent>
               {(activeBatches ?? []).map((batch: any) => (
                 <SelectItem key={batch.id} value={batch.id}>
-                  {batch.batch_number} — {qtl(batch.input_qty_qtl)} {t("input")}
+                  {batch.batch_number} — {ton(batch.input_qty_qtl)} {t("input")}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -1720,7 +1720,7 @@ function CompletePolishingBatchForm({
         </div>
         <div className="rounded-lg border border-border bg-muted p-4">
           <div className="text-sm text-muted-foreground">{t("Selected batch output")}</div>
-          <div className="text-2xl font-semibold">{qtl(totalOutput)}</div>
+          <div className="text-2xl font-semibold">{ton(totalOutput)}</div>
           <div className="text-xs text-muted-foreground">
             {t("Enter the final rice quantity for each destination silo.")}
           </div>
@@ -2101,7 +2101,7 @@ function PendingInputBatchEditor({
             </div>
             <div className="text-xs text-muted-foreground">
               {t("Total paddy issued")}{" "}
-              <span className="font-mono">{qtl(group.totalPaddyUsed)}</span>
+              <span className="font-mono">{ton(group.totalPaddyUsed)}</span>
             </div>
             <div className="text-xs text-muted-foreground">
               {t("Enter rice output once for this entire input batch.")}
@@ -2251,7 +2251,7 @@ function PendingInputBatchEditor({
                         <div className="text-xs">
                           {t("Quantity issued:")}{" "}
                           <span className="font-mono">
-                            {issued.issuedQty ? qtl(issued.issuedQty) : "—"}
+                            {issued.issuedQty ? ton(issued.issuedQty) : "—"}
                           </span>
                         </div>
                         <div className="text-xs">
@@ -2366,7 +2366,7 @@ function RunEditor({
               <div className="font-mono text-primary text-sm">{inputBatchLabel}</div>
               <div className="text-xs text-muted-foreground">
                 {run.paddy_batches?.owner_name} · {fmtDate(run.run_date)} {t("· Paddy used")}{" "}
-                <span className="font-mono">{qtl(run.paddy_used_qtl)}</span>
+                <span className="font-mono">{ton(run.paddy_used_qtl)}</span>
               </div>
             </div>
             <Button
@@ -2475,18 +2475,18 @@ function RunEditor({
                         <div className="text-xs bg-muted/50 rounded p-2 mt-2 space-y-1">
                           {entry.action === "issued_to_production" && entry.details.issued_qty && (
                             <div>
-                              {t("Issued:")} {qtl(entry.details.issued_qty)}
+                              {t("Issued:")} {ton(entry.details.issued_qty)}
                             </div>
                           )}
                           {entry.action === "production_run_added" &&
                             entry.details.paddy_used_qtl && (
                               <>
                                 <div>
-                                  {t("Paddy used:")} {qtl(entry.details.paddy_used_qtl)}
+                                  {t("Paddy used:")} {ton(entry.details.paddy_used_qtl)}
                                 </div>
                                 {entry.details.rice_produced && (
                                   <div>
-                                    {t("Rice produced:")} {qtl(entry.details.rice_produced)}
+                                    {t("Rice produced:")} {ton(entry.details.rice_produced)}
                                   </div>
                                 )}
                               </>
@@ -2594,7 +2594,7 @@ function NewPolishingRunForm({
               <SelectContent>
                 {availableRice.map((r) => (
                   <SelectItem key={r.run_id} value={r.run_id}>
-                    {r.input_batch_label} — {qtl(r.available_qty)} {t("available")}
+                    {r.input_batch_label} — {ton(r.available_qty)} {t("available")}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -2615,7 +2615,7 @@ function NewPolishingRunForm({
               <SelectContent>
                 {availableRice.map((r) => (
                   <SelectItem key={`rb-${r.run_id}`} value={r.run_id}>
-                    {r.input_batch_label} — {qtl(r.available_qty)} {t("available")}
+                    {r.input_batch_label} — {ton(r.available_qty)} {t("available")}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -2644,7 +2644,7 @@ function NewPolishingRunForm({
             />
             {selectedRun && (
               <div className="text-xs text-muted-foreground">
-                {t("Available:")} {qtl(selectedRun.available_qty)}
+                {t("Available:")} {ton(selectedRun.available_qty)}
               </div>
             )}
           </div>

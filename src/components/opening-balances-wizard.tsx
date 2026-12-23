@@ -140,7 +140,7 @@ export function OpeningBalancesWizard({ open, onOpenChange }: { open: boolean; o
           </Card>
 
           <Card className="p-4 space-y-3">
-            <h3 className="text-sm font-semibold">{t("Stock on hand (in quintals)")}</h3>
+            <h3 className="text-sm font-semibold">{t("Stock on hand (in tons)")}</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {PRODUCTS.map((p) => (
                 <div key={p.key}>

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { qtl, fmtDate } from "@/lib/format";
+import { ton, fmtDate } from "@/lib/format";
 import { useSession, useRoles } from "@/lib/auth";
 import { MasterResetDialog } from "@/components/master-reset-dialog";
 import { useLanguage } from "@/lib/language";
@@ -173,9 +173,9 @@ function StockHistory() {
         <PageHeader title={t("{label} — History", { label })} description={t("Every addition and usage for this product.")} />
       )}
       <div className="grid sm:grid-cols-3 gap-3 mb-4">
-        <Card className="p-4"><div className="text-xs text-muted-foreground">{t("Current Stock")}</div><div className="text-2xl font-mono tabular-nums">{qtl(currentStock)}</div></Card>
-        <Card className="p-4"><div className="text-xs text-muted-foreground">{t("Total Added")}</div><div className="text-2xl font-mono tabular-nums text-success">{qtl(rows.filter(r=>r.kind==="in").reduce((s,r)=>s+r.qty,0))}</div></Card>
-        <Card className="p-4"><div className="text-xs text-muted-foreground">{t("Total Used")}</div><div className="text-2xl font-mono tabular-nums text-destructive">{qtl(rows.filter(r=>r.kind==="out").reduce((s,r)=>s+r.qty,0))}</div></Card>
+        <Card className="p-4"><div className="text-xs text-muted-foreground">{t("Current Stock")}</div><div className="text-2xl font-mono tabular-nums">{ton(currentStock)}</div></Card>
+        <Card className="p-4"><div className="text-xs text-muted-foreground">{t("Total Added")}</div><div className="text-2xl font-mono tabular-nums text-success">{ton(rows.filter(r=>r.kind==="in").reduce((s,r)=>s+r.qty,0))}</div></Card>
+        <Card className="p-4"><div className="text-xs text-muted-foreground">{t("Total Used")}</div><div className="text-2xl font-mono tabular-nums text-destructive">{ton(rows.filter(r=>r.kind==="out").reduce((s,r)=>s+r.qty,0))}</div></Card>
       </div>
       <Card>
         <Table>
@@ -194,9 +194,9 @@ function StockHistory() {
                 <TableCell className="font-mono text-xs">{r.batch_id ? <Link to="/batches/$batchId" params={{ batchId: r.batch_id }} className="text-primary hover:underline">{r.batch_number}</Link> : "—"}</TableCell>
                 <TableCell className="text-xs text-muted-foreground truncate max-w-[200px] capitalize">{r.ref || "—"}</TableCell>
                 <TableCell className="text-xs font-mono">{r.actor || "—"}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums text-success">{r.kind === "in" ? qtl(r.qty) : "—"}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums text-destructive">{r.kind === "out" ? qtl(r.qty) : "—"}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{qtl(r.stock)}</TableCell>
+                <TableCell className="text-right font-mono tabular-nums text-success">{r.kind === "in" ? ton(r.qty) : "—"}</TableCell>
+                <TableCell className="text-right font-mono tabular-nums text-destructive">{r.kind === "out" ? ton(r.qty) : "—"}</TableCell>
+                <TableCell className="text-right font-mono tabular-nums">{ton(r.stock)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

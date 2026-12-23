@@ -37,7 +37,6 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  qtl,
   ton,
   pct,
   fmtDate,
@@ -325,7 +324,7 @@ function generateSiloAssistantAnswer(
       (entry) => entry.processStage.toLowerCase().includes("dry") || selectedSilo.type === "dryer",
     );
     return dryingBatches.length > 0
-      ? `Drying batches currently in this silo: ${dryingBatches.map((entry) => `${entry.sourceLabel || entry.lotNumber || "—"} (${entry.variety}, ${qtl(entry.quantity)})`).join("; ")}.`
+      ? `Drying batches currently in this silo: ${dryingBatches.map((entry) => `${entry.sourceLabel || entry.lotNumber || "—"} (${entry.variety}, ${ton(entry.quantity)})`).join("; ")}.`
       : "No drying batches are currently assigned to this silo.";
   }
 
@@ -552,7 +551,7 @@ function buildSiloAssistantReply(
     if (latestMovements.length === 0) {
       return `${typeLabel} have no movement history yet.`;
     }
-    return `Recent movements for ${typeLabel.toLowerCase()}: ${latestMovements.map((movement) => `${movement.label} (${qtl(movement.qty)})`).join(" | ")}.`;
+    return `Recent movements for ${typeLabel.toLowerCase()}: ${latestMovements.map((movement) => `${movement.label} (${ton(movement.qty)})`).join(" | ")}.`;
   }
 
   if (containsAny(["status", "summary", "overview"])) {
@@ -2393,7 +2392,7 @@ function Page() {
                                     <div>
                                       <div className="text-sm font-medium">{movement.label}</div>
                                       <div className="text-xs text-muted-foreground mt-1">
-                                        {qtl(movement.qty)} ·{" "}
+                                        {ton(movement.qty)} ·{" "}
                                         {movement.createdAt ? fmtDateTime(movement.createdAt) : "—"}
                                       </div>
                                     </div>
@@ -2475,7 +2474,7 @@ function Page() {
                                     <div>
                                       <div className="text-sm font-medium">{movement.label}</div>
                                       <div className="text-xs text-muted-foreground mt-1">
-                                        {qtl(movement.qty)} ·{" "}
+                                        {ton(movement.qty)} ·{" "}
                                         {movement.createdAt ? fmtDateTime(movement.createdAt) : "—"}
                                       </div>
                                     </div>
@@ -2557,7 +2556,7 @@ function Page() {
                                     <div>
                                       <div className="text-sm font-medium">{movement.label}</div>
                                       <div className="text-xs text-muted-foreground mt-1">
-                                        {qtl(movement.qty)} ·{" "}
+                                        {ton(movement.qty)} ·{" "}
                                         {movement.createdAt ? fmtDateTime(movement.createdAt) : "—"}
                                       </div>
                                     </div>
@@ -2657,7 +2656,7 @@ function Page() {
                   <div key={m.id} className="rounded-2xl border border-border p-3 bg-slate-50">
                     <div className="text-sm font-medium">{m.label}</div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      {qtl(m.qty)} · {m.createdAt ? fmtDateTime(m.createdAt) : "—"}
+                      {ton(m.qty)} · {m.createdAt ? fmtDateTime(m.createdAt) : "—"}
                     </div>
                   </div>
                 ))
@@ -2866,7 +2865,7 @@ function Page() {
                         <Badge variant="secondary">{match.currentSilo}</Badge>
                       </div>
                       <div className="mt-2 text-sm text-muted-foreground">
-                        {t("Location:")}{' '}{match.currentLocation} {' '}{t("· Quantity:")}{' '}{qtl(match.quantityRemaining)}{" "}
+                        {t("Location:")}{' '}{match.currentLocation} {' '}{t("· Quantity:")}{' '}{ton(match.quantityRemaining)}{" "}
                         {t("· Process:")}{' '}{sentenceCaseProcess(match.processStage)}
                       </div>
                       <div className="mt-2 text-xs text-muted-foreground">
@@ -2933,7 +2932,7 @@ function Page() {
           <div className="rounded-3xl border border-border p-4 bg-background">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">
               {t("Total quantity")}</div>
-            <div className="mt-2 text-lg font-semibold">{qtl(totalQuantity)}</div>
+            <div className="mt-2 text-lg font-semibold">{ton(totalQuantity)}</div>
           </div>
         </div>
       </Card>

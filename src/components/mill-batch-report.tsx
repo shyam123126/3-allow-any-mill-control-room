@@ -92,7 +92,7 @@ function MillBatchReport({ name }: { name: string }) {
         <div>
           <dt className="text-xs text-muted-foreground">{t("Into the mill")}</dt>
           <dd className="font-medium">
-            {Number(batch.quantity)} {t("qtl")}
+            {Number(batch.quantity)} {t("ton")}
           </dd>
         </div>
         <div>
@@ -122,7 +122,7 @@ function MillBatchReport({ name }: { name: string }) {
                 {destination.storage_places?.type
                   ? ` (${t(PLACE_KIND_LABELS[destination.storage_places.type] ?? destination.storage_places.type)})`
                   : ""}{" "}
-                · {Number(destination.quantity)} {t("qtl")}
+                · {Number(destination.quantity)} {t("ton")}
               </li>
             ))}
           </ul>
@@ -172,7 +172,7 @@ function MillBatchReport({ name }: { name: string }) {
                   {source.batch_name ? ` · ${source.batch_name}` : ""}
                 </h3>
                 <span className="font-medium">
-                  {Number(source.quantity)} {t("qtl")}
+                  {Number(source.quantity)} {t("ton")}
                 </span>
               </div>
               <dl className="mt-2 grid gap-2 text-xs sm:grid-cols-4">

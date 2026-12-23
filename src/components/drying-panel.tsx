@@ -35,7 +35,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { qtl, fmtDate } from "@/lib/format";
+import { ton, fmtDate } from "@/lib/format";
 import { GodownPhotoInput } from "./godown-photo-input";
 import { useLanguage } from "@/lib/language";
 
@@ -524,7 +524,7 @@ function DryingRow({ batch, onDone }: { batch: any; onDone: () => void }) {
           </Badge>
         </div>
         <div className="text-xs text-muted-foreground truncate">
-          {batch.owner_name} · {qtl(batch.net_quantity_qtl)} · yard: {batch.location || "—"} ·{" "}
+          {batch.owner_name} · {ton(batch.net_quantity_qtl)} · yard: {batch.location || "—"} ·{" "}
           {fmtDate(batch.created_at)}
         </div>
       </div>
@@ -656,7 +656,7 @@ function DryingRow({ batch, onDone }: { batch: any; onDone: () => void }) {
                           value={s.id}
                           disabled={!isStorageLocationHolding(s.activity_status, s.drying_status)}
                         >
-                          {s.name} — {qtl(s.quantity)} / {s.capacity ? qtl(s.capacity) : "—"}
+                          {s.name} — {ton(s.quantity)} / {s.capacity ? ton(s.capacity) : "—"}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -694,7 +694,7 @@ function DryingRow({ batch, onDone }: { batch: any; onDone: () => void }) {
                   </Select>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  A production run for {qtl(batch.remaining_qtl)} will be created and appear in
+                  A production run for {ton(batch.remaining_qtl)} will be created and appear in
                   Production Output for recovery entry.
                 </p>
               </>
@@ -703,7 +703,7 @@ function DryingRow({ batch, onDone }: { batch: any; onDone: () => void }) {
               <>
                 <div className="rounded-md bg-blue-50 border border-blue-200 p-3">
                   <p className="text-sm text-blue-900">
-                    <strong>Dry Run Reversal:</strong> Returns {qtl(batch.remaining_qtl)} back to
+                    <strong>Dry Run Reversal:</strong> Returns {ton(batch.remaining_qtl)} back to
                     the original lot without creating a new batch. The auto-issued production batch
                     will be marked as reversed.
                   </p>

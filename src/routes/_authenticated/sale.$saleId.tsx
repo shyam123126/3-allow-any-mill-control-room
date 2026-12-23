@@ -5,7 +5,7 @@ import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { qtl, fmtDate, fmtDateTime, inr } from "@/lib/format";
+import { ton, fmtDate, fmtDateTime, inr } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/sale/$saleId")({
   component: SaleDetail,
@@ -45,7 +45,7 @@ function SaleDetail() {
           <h3 className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-3">{t('Sale')}</h3>
           <Row k={t("Date")} v={fmtDate((s as any).sale_date)} />
           <Row k={t("Product")} v={<span className="capitalize">{String((s as any).product).replace(/_/g," ")}</span>} />
-          <Row k={t("Quantity")} v={<span className="font-mono tabular-nums">{qtl((s as any).quantity_qtl)}</span>} />
+          <Row k={t("Quantity")} v={<span className="font-mono tabular-nums">{ton((s as any).quantity_qtl)}</span>} />
           <Row k={t("Rate")} v={<span className="font-mono">{inr((s as any).rate)}/{(s as any).product === "rice" ? "qtl" : "ton"}</span>} />
           <Row k={t("Total")} v={<span className="font-mono tabular-nums font-semibold">{inr((s as any).total_amount)}</span>} />
           <Row k={t("Dispatch")} v={<span className="capitalize">{String((s as any).dispatch_type).replace(/_/g," ")}</span>} />

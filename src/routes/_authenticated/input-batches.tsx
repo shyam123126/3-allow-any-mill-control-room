@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { qtl, fmtDateTime } from "@/lib/format";
+import { ton, fmtDateTime } from "@/lib/format";
 import { Info } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
@@ -453,15 +453,15 @@ function InputBatchesPage() {
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Issued")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{qtl(item.issuedQty)}</div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(item.issuedQty)}</div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Used")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{qtl(item.usedQty)}</div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(item.usedQty)}</div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Remaining")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{qtl(item.remainingQty)}</div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(item.remainingQty)}</div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Issued at")}</div>
@@ -526,11 +526,11 @@ function InputBatchesPage() {
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Paddy used")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{qtl(group.totalPaddyUsed)}</div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(group.totalPaddyUsed)}</div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Runs")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{qtl(group.runCount)}</div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{group.runCount}</div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Issued to production")}</div>
@@ -565,11 +565,11 @@ function InputBatchesPage() {
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Issued")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{qtl(item.issuedQty)}</div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(item.issuedQty)}</div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Used")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{qtl(item.usedQty)}</div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(item.usedQty)}</div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Deleted by")}</div>
@@ -603,9 +603,9 @@ function InputBatchesPage() {
               <div className="space-y-3">
                 <div className="rounded-lg border border-border bg-muted/30 p-4">
                   <div className="text-xs text-muted-foreground">{t("Lots:")}{' '}{selectedBatchInfo.lots.size > 0 ? Array.from(selectedBatchInfo.lots).join(", ") : "—"}</div>
-                  <div className="text-xs text-muted-foreground">{t("Issued:")}{' '}{qtl(selectedBatchInfo.issuedQty)}</div>
-                  <div className="text-xs text-muted-foreground">{t("Used:")}{' '}{qtl(selectedBatchInfo.usedQty)}</div>
-                  <div className="text-xs text-muted-foreground">{t("Remaining:")}{' '}{qtl(selectedBatchInfo.remainingQty)}</div>
+                  <div className="text-xs text-muted-foreground">{t("Issued:")}{' '}{ton(selectedBatchInfo.issuedQty)}</div>
+                  <div className="text-xs text-muted-foreground">{t("Used:")}{' '}{ton(selectedBatchInfo.usedQty)}</div>
+                  <div className="text-xs text-muted-foreground">{t("Remaining:")}{' '}{ton(selectedBatchInfo.remainingQty)}</div>
                   <div className="text-xs text-muted-foreground">{t("Issued at:")}{' '}{selectedBatchInfo.issuedAt ? fmtDateTime(selectedBatchInfo.issuedAt) : "—"}</div>
                 </div>
                 <div className="space-y-2">
@@ -623,7 +623,7 @@ function InputBatchesPage() {
                       }}
                     >
                       <span>{item.paddy_batches?.batch_number || "Paddy batch"}</span>
-                      <span className="font-mono">{qtl(item.issued_qty)}</span>
+                      <span className="font-mono">{ton(item.issued_qty)}</span>
                     </Button>
                   ))}
                 </div>
@@ -688,9 +688,9 @@ function InputBatchesPage() {
                                 </Button>
                               </TableCell>
                               <TableCell className="font-mono">{item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}</TableCell>
-                              <TableCell className="text-right font-mono">{qtl(item.issuedQty)}</TableCell>
-                              <TableCell className="text-right font-mono">{qtl(item.usedQty)}</TableCell>
-                              <TableCell className="text-right font-mono">{qtl(item.remainingQty)}</TableCell>
+                              <TableCell className="text-right font-mono">{ton(item.issuedQty)}</TableCell>
+                              <TableCell className="text-right font-mono">{ton(item.usedQty)}</TableCell>
+                              <TableCell className="text-right font-mono">{ton(item.remainingQty)}</TableCell>
                               <TableCell className="text-xs text-muted-foreground">{item.issuedAt ? fmtDateTime(item.issuedAt) : "—"}</TableCell>
                               <TableCell className="text-right">
                                 <div className="flex justify-end gap-2">
@@ -751,8 +751,8 @@ function InputBatchesPage() {
                               <TableCell>{group.issueName}</TableCell>
                               <TableCell className="font-mono">{group.lots.size > 0 ? Array.from(group.lots).join(", ") : "—"}</TableCell>
                               <TableCell>{group.ownerName}</TableCell>
-                              <TableCell className="text-right font-mono">{qtl(group.totalPaddyUsed)}</TableCell>
-                              <TableCell className="text-right font-mono">{qtl(group.runCount)}</TableCell>
+                              <TableCell className="text-right font-mono">{ton(group.totalPaddyUsed)}</TableCell>
+                              <TableCell className="text-right font-mono">{group.runCount}</TableCell>
                               <TableCell className="text-xs text-muted-foreground">{group.productionIssuedAt ? fmtDateTime(group.productionIssuedAt) : "—"}</TableCell>
                             </TableRow>
                           ))}
@@ -786,8 +786,8 @@ function InputBatchesPage() {
                             <TableRow key={`${item.process}-${item.issueName}-deleted`} className="hover:bg-muted/40">
                               <TableCell className="font-medium">{item.issueName}</TableCell>
                               <TableCell className="font-mono">{item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}</TableCell>
-                              <TableCell className="text-right font-mono">{qtl(item.issuedQty)}</TableCell>
-                              <TableCell className="text-right font-mono">{qtl(item.usedQty)}</TableCell>
+                              <TableCell className="text-right font-mono">{ton(item.issuedQty)}</TableCell>
+                              <TableCell className="text-right font-mono">{ton(item.usedQty)}</TableCell>
                               <TableCell className="text-sm text-muted-foreground">{item.deletedByEmail || "Unknown user"}</TableCell>
                               <TableCell className="text-sm text-muted-foreground">{item.deletedAction === "delete_and_restore_paddy" ? "Delete + restore paddy" : "Delete without restore"}</TableCell>
                               <TableCell className="text-xs text-muted-foreground">{item.deletedAt ? fmtDateTime(item.deletedAt) : "—"}</TableCell>
@@ -881,9 +881,9 @@ function InputBatchesPage() {
                 {t("This will delete the input batch record for")}{' '}<strong>{deleteTarget.issueName}</strong>.
               </p>
               <div className="rounded-lg border border-border bg-muted/30 p-4">
-                <div className="text-sm font-semibold">{t("Issued:")}{' '}{qtl(deleteTarget.issuedQty)}</div>
-                <div className="text-sm">{t("Remaining:")}{' '}{qtl(deleteTarget.remainingQty)}</div>
-                <div className="text-sm">{t("Used:")}{' '}{qtl(deleteTarget.usedQty)}</div>
+                <div className="text-sm font-semibold">{t("Issued:")}{' '}{ton(deleteTarget.issuedQty)}</div>
+                <div className="text-sm">{t("Remaining:")}{' '}{ton(deleteTarget.remainingQty)}</div>
+                <div className="text-sm">{t("Used:")}{' '}{ton(deleteTarget.usedQty)}</div>
                 <div className="text-sm text-muted-foreground mt-3">
                   {t("Choose whether to keep the issued quantity removed from inventory, or restore it back to the source batch.")}</div>
               </div>

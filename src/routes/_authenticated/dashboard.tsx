@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
-import { inr, qtl, fmtDate, pct } from "@/lib/format";
+import { inr, ton, fmtDate, pct } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { Boxes, Factory, Wallet, Wheat, TrendingUp, Truck, Send, IndianRupee, ArrowUpRight, ArrowDownRight, ShoppingCart } from "lucide-react";
 import { OpeningBalancesWizard } from "@/components/opening-balances-wizard";
@@ -205,17 +205,17 @@ function Dashboard() {
 
       <h2 className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-3">{t("Inventory")}</h2>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
-        <StatLink to="/stock/$product" params={{ product: "paddy" }} label="Paddy" value={qtl(stock("paddy"))} icon={Wheat} />
-        <StatLink to="/stock/$product" params={{ product: "rice" }} label="Rice" value={qtl(stock("rice"))} icon={Boxes} tone="accent" />
-        <StatLink to="/stock/$product" params={{ product: "bran" }} label="Bran" value={qtl(stock("bran"))} icon={Boxes} />
-        <StatLink to="/stock/$product" params={{ product: "broken_rice" }} label="Broken Rice" value={qtl(stock("broken_rice"))} icon={Boxes} />
-        <StatLink to="/stock/$product" params={{ product: "husk" }} label="Husk" value={qtl(stock("husk"))} icon={Boxes} />
+        <StatLink to="/stock/$product" params={{ product: "paddy" }} label="Paddy" value={ton(stock("paddy"))} icon={Wheat} />
+        <StatLink to="/stock/$product" params={{ product: "rice" }} label="Rice" value={ton(stock("rice"))} icon={Boxes} tone="accent" />
+        <StatLink to="/stock/$product" params={{ product: "bran" }} label="Bran" value={ton(stock("bran"))} icon={Boxes} />
+        <StatLink to="/stock/$product" params={{ product: "broken_rice" }} label="Broken Rice" value={ton(stock("broken_rice"))} icon={Boxes} />
+        <StatLink to="/stock/$product" params={{ product: "husk" }} label="Husk" value={ton(stock("husk"))} icon={Boxes} />
       </div>
 
       <h2 className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-3">{t("Today's Production")}</h2>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
-        <Stat label="Paddy Processed" value={qtl(paddyToday)} icon={Factory} />
-        <Stat label="Rice Produced" value={qtl(riceToday)} icon={Wheat} tone="accent" />
+        <Stat label="Paddy Processed" value={ton(paddyToday)} icon={Factory} />
+        <Stat label="Rice Produced" value={ton(riceToday)} icon={Wheat} tone="accent" />
         <Stat label="Recovery" value={pct(recovery)} icon={TrendingUp} tone="success" />
       </div>
 
@@ -270,7 +270,7 @@ function Dashboard() {
                       <div className="truncate text-muted-foreground">{b.owner_name} · {b.variety || "—"}</div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="font-mono tabular-nums">{qtl(b.remaining_qtl)}</div>
+                      <div className="font-mono tabular-nums">{ton(b.remaining_qtl)}</div>
                       <div className="text-xs text-muted-foreground">{fmtDate(b.created_at)}</div>
                     </div>
                   </Link>
@@ -290,7 +290,7 @@ function Dashboard() {
                       <div className="text-xs text-muted-foreground">{fmtDate(s.sale_date)}{s.source_place_name ? ` · ${t("Loaded from")}: ${s.source_place_name}` : ""}</div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="font-mono tabular-nums">{qtl(s.quantity_qtl)}</div>
+                      <div className="font-mono tabular-nums">{ton(s.quantity_qtl)}</div>
                       <div className="text-xs text-muted-foreground">{inr(s.total_amount)}</div>
                     </div>
                   </Link>

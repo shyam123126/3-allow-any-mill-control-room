@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { qtl, fmtDateTime, sentenceCaseProcess } from "@/lib/format";
+import { ton, fmtDateTime, sentenceCaseProcess } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { Info } from "lucide-react";
 import { useLanguage } from "@/lib/language";
@@ -135,9 +135,9 @@ function IssuedBatchesPage() {
                     <Info className="h-4 w-4" />
                   </Button>
                 </TableCell>
-                <TableCell className="text-right font-mono">{qtl(item.issuedQty)}</TableCell>
-                <TableCell className="text-right font-mono">{qtl(item.usedQty)}</TableCell>
-                <TableCell className="text-right font-mono">{qtl(item.remainingQty)}</TableCell>
+                <TableCell className="text-right font-mono">{ton(item.issuedQty)}</TableCell>
+                <TableCell className="text-right font-mono">{ton(item.usedQty)}</TableCell>
+                <TableCell className="text-right font-mono">{ton(item.remainingQty)}</TableCell>
                 <TableCell className="font-mono">
                   {item.lots && item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}
                 </TableCell>
@@ -188,7 +188,7 @@ function IssuedBatchesPage() {
                       }}
                     >
                       <div className="text-sm font-medium">{t("Batch:")}{' '}{item.paddy_batches?.batch_number || "—"}{item.paddy_batches ? ` (Lot No. ${formatLot(item)})` : ""}</div>
-                      <div className="text-sm text-muted-foreground">{t("Quantity issued:")}{' '}{qtl(Number(item.issued_qty || 0))}</div>
+                      <div className="text-sm text-muted-foreground">{t("Quantity issued:")}{' '}{ton(Number(item.issued_qty || 0))}</div>
                     </button>
                   );
                 })}

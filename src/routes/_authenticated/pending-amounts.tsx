@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { qtl, fmtDate, fmtAmount } from "@/lib/format";
+import { kg, ton, tonToKg, fmtDate, fmtAmount } from "@/lib/format";
 import { getIntlLocale } from "@/lib/language-settings";
 import { usePendingCounts } from "@/lib/pending-counts";
 
@@ -270,23 +270,23 @@ function BatchAmountRow({ batch }: { batch: any }) {
             </div>
             <div className="rounded-md bg-slate-50 px-3 py-2">
               <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{t('Gross')}</div>
-              <div className="font-medium">{batch.paddy_intakes?.[0]?.gross_weight_qtl ? qtl(batch.paddy_intakes[0].gross_weight_qtl) : t("Pending")}</div>
+              <div className="font-medium">{batch.paddy_intakes?.[0]?.gross_weight_qtl ? kg(tonToKg(batch.paddy_intakes[0].gross_weight_qtl)) : t("Pending")}</div>
             </div>
             <div className="rounded-md bg-slate-50 px-3 py-2">
               <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{t('Tare')}</div>
-              <div className="font-medium">{batch.paddy_intakes?.[0]?.tare_weight_qtl ? qtl(batch.paddy_intakes[0].tare_weight_qtl) : t("Pending")}</div>
+              <div className="font-medium">{batch.paddy_intakes?.[0]?.tare_weight_qtl ? kg(tonToKg(batch.paddy_intakes[0].tare_weight_qtl)) : t("Pending")}</div>
             </div>
             <div className="rounded-md bg-slate-50 px-3 py-2">
               <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{t('Deduction')}</div>
-              <div className="font-medium">{batch.paddy_intakes?.[0]?.deduction_qtl ? qtl(batch.paddy_intakes[0].deduction_qtl) : t("Pending")}</div>
+              <div className="font-medium">{batch.paddy_intakes?.[0]?.deduction_qtl ? kg(tonToKg(batch.paddy_intakes[0].deduction_qtl)) : t("Pending")}</div>
             </div>
             <div className="rounded-md bg-slate-50 px-3 py-2">
               <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{t('Net')}</div>
-              <div className="font-medium">{net > 0 ? qtl(net) : t("Pending")}</div>
+              <div className="font-medium">{net > 0 ? kg(tonToKg(net)) : t("Pending")}</div>
             </div>
             <div className="rounded-md bg-slate-50 px-3 py-2">
               <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{t('Payable')}</div>
-              <div className="font-medium">{qtyForPayment > 0 ? qtl(qtyForPayment) : t("Pending")}</div>
+              <div className="font-medium">{qtyForPayment > 0 ? kg(tonToKg(qtyForPayment)) : t("Pending")}</div>
             </div>
             <div className="rounded-md bg-slate-50 px-3 py-2">
               <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{t('Truck')}</div>
@@ -302,8 +302,7 @@ function BatchAmountRow({ batch }: { batch: any }) {
             <Label className="text-xs">{t('Rate (₹/qtl)')}</Label>
             <Input type="number" step="0.01" value={rate} onChange={(e) => { setRate(e.target.value); setAmount(""); }}/>
           </div>
-          <div className="text-xs text-muted-foreground">{t('Rate entered per qtl is converted to ₹/ton for the amount calculation.')}</div>
-          <div className="text-[11px] text-muted-foreground">{t('Effective rate: ₹{value}/ton', { value: Number(ratePerTon || 0).toLocaleString(getIntlLocale(), { maximumFractionDigits: 2 }) })}</div>
+          <div className="text-xs text-muted-foreground">{t('Amount = payable kg ÷ 100 × rate per qtl.')}</div>
           <div className="flex justify-end">
             <Button size="sm" className="w-auto px-4" onClick={() => saveRate.mutate()} disabled={saveRate.isPending}>{saveRate.isPending ? t("Saving...") : t("Save Rate")}</Button>
           </div>
@@ -399,7 +398,7 @@ function SaleAmountRow({ sale }: { sale: any }) {
         <div>
           <div className="text-sm font-medium">{sale.customers?.name || "—"}</div>
           <div className="text-xs text-muted-foreground">
-            {fmtDate(sale.sale_date)} · {sale.product?.replace(/_/g, " ")} · {qtl(q)} {sale.truck_number ? `· ${sale.truck_number}` : ""} {sale.source_place_name ? `· Loaded from: ${sale.source_place_name}` : ""}
+            {fmtDate(sale.sale_date)} · {sale.product?.replace(/_/g, " ")} · {ton(q)} {sale.truck_number ? `· ${sale.truck_number}` : ""} {sale.source_place_name ? `· Loaded from: ${sale.source_place_name}` : ""}
           </div>
         </div>
       </div>
