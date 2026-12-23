@@ -41,7 +41,7 @@ function Procurement() {
     queryKey: ["batches-private-unlinked"],
     queryFn: async () => {
       const [b, p] = await Promise.all([
-        supabase.from("paddy_batches").select("*").eq("owner_type","private").order("created_at",{ascending:false}),
+        supabase.from("paddy_batches").select("*, paddy_intakes(deduction_qtl)").eq("owner_type","private").order("created_at",{ascending:false}),
         supabase.from("procurements").select("batch_id"),
       ]);
       const linked = new Set((p.data ?? []).map((x: any) => x.batch_id));
@@ -52,7 +52,10 @@ function Procurement() {
   const { data: recent } = useQuery({ queryKey: ["recent-procurements"], queryFn: async () => (await supabase.from("procurements").select("*, suppliers(name), paddy_batches(batch_number, net_quantity_qtl)").order("created_at",{ascending:false}).limit(10)).data ?? [] });
 
   const selectedBatch = useMemo(() => batches?.find((b: any) => b.id === form.batch_id), [batches, form.batch_id]);
-  const computed = tonToQtl(selectedBatch?.net_quantity_qtl || 0) * (+form.purchase_rate || 0);
+  // Payable = net weight minus the deduction recorded at unloading, as on Pending Amounts.
+  const payableTon = (b: any) =>
+    Math.max(0, Number(b?.net_quantity_qtl || 0) - Number(b?.paddy_intakes?.[0]?.deduction_qtl || 0));
+  const computed = tonToQtl(payableTon(selectedBatch)) * (+form.purchase_rate || 0);
   const total = form.amount !== "" ? +form.amount : computed;
 
   const create = useMutation({
@@ -93,7 +96,7 @@ function Procurement() {
                 <SelectTrigger><SelectValue placeholder={t("Select batch")}/></SelectTrigger>
                 <SelectContent>
                   {(batches ?? []).map((b: any) => (
-                    <SelectItem key={b.id} value={b.id}>{b.batch_number} · {b.owner_name} · {qtl(tonToQtl(b.net_quantity_qtl))}</SelectItem>
+                    <SelectItem key={b.id} value={b.id}>{b.batch_number} · {b.owner_name} · {qtl(tonToQtl(payableTon(b)))}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
