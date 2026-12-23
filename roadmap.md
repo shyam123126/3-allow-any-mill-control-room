@@ -79,9 +79,10 @@ One issue from a Mill paddy silo is one Mill Batch; its rice is stored from Mill
 
 ## Deductions and additions on transfers (23 Dec 2026)
 
-Every active batch (Issue to Production, Plant issue and unload for dryers, cookers and boilers, Mill → Going to mill) and the Silos transfer window take deductions and additions per destination, as % or qtl, with reasons edited in Settings → Deduction and addition reasons. The destination receives what was sent minus deductions plus additions, and the entries show in batch history and the Mill Batch report. Checked with a trial run in the database (undone afterwards) and, in the app, the Settings card and the boxes on a sample Mill Batch.
+Every active batch (Issue to Production, Plant issue and unload for dryers, cookers and boilers, Mill → Going to mill) and the Silos transfer window take deductions and additions per destination, as % or ton, each entry marked Deduction or Addition, with reasons edited in Settings → Deduction and addition reasons. The destination receives what was sent minus deductions plus additions, and the entries show in batch history and the Mill Batch report. Checked with a trial run in the database (undone afterwards) and, in the app, the Settings card and the boxes on a sample Mill Batch.
 
 - [ ] Try the boxes on a real active batch in Issue to Production, Plant and Silos — this copy holds no stock, so those screens had nothing to show.
 - [ ] A paddy silo that already holds another lot: a deduction on a new load comes off the oldest lot in that silo.
 - [ ] A move from Silos into or out of a dryer, cooker or boiler takes its deductions and additions on the active batch in Plant, not in the Silos window.
 - [ ] Sales loads do not take deductions and additions — waits on the owner saying whether they should.
+- [ ] Units (kg in intake weight boxes, qtl for payable and payments, ton from Issue to Production onward) and the Addition / Deduction selector are built and pass the tests, but were not opened in the app: a signed-in check is still needed.
