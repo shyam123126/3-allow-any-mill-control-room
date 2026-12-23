@@ -67,7 +67,6 @@ Built: cookers and boilers unload from the Silos tab (completed in Plant); Sales
 - [ ] To move rice into a godown or godown silo, first allow that destination in Settings — Allowed destinations.
 - [ ] Paddy put in a Godown at intake is still counted as an intake batch, so it does not show as a lot to sell or move from the Godown until it has been moved there from another place.
 - [ ] A load started in Sales is still kept only on the device that started it.
-- [ ] VAPID_KEY_SEED and PUSH_CRON_SECRET still need new values in this copy before alarm notifications work.
 - [ ] Issue to Production into a dryer, cooker or boiler: check once that the load shows in Plant as ready to start after Complete.
 - [ ] A sale loaded straight from a dryer, cooker or boiler lowers what the machine holds, but a batch running in it keeps its original quantity in Plant — check once with a real load.
 
