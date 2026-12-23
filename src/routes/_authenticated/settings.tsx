@@ -120,6 +120,17 @@ type TimePatch = {
   time_tolerance_boil_min?: number;
   time_tolerance_steam_min?: number;
 };
+/**
+ * Mill settings are one existing row that the Owner may change but not create, so a switch
+ * changes that row in place. Reports a failure when nothing was changed.
+ */
+async function saveMillSettings(patch: Record<string, unknown>) {
+  const { id: _id, ...changes } = patch;
+  const { data, error } = await supabase.from("mill_settings").update(changes as never).eq("id", 1).select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error("mill settings not saved");
+}
+
 const TIME_PATCH: Record<ProcessStep, { on: (on: boolean) => TimePatch; minutes: (minutes: number) => TimePatch }> = {
   dry: {
     on: (on) => ({ id: 1, time_check_dry: on }),
@@ -213,17 +224,13 @@ function MismatchAlertsCard() {
 
   const save = useMutation({
     mutationFn: async ({ kind, on }: { kind: MismatchKind; on: boolean }) => {
-      const { error } = await supabase
-        .from("mill_settings")
-        .upsert(
-          kind === "variety"
+      await saveMillSettings(
+        kind === "variety"
             ? { id: 1, alert_variety_mismatch: on }
             : kind === "process"
               ? { id: 1, alert_process_mismatch: on }
               : { id: 1, alert_process_done_mismatch: on },
-          { onConflict: "id" },
-        );
-      if (error) throw error;
+      );
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mill-settings-mismatch-alerts"] }),
     onError: () => toast.error(t("The alert setting could not be saved.")),
@@ -232,8 +239,7 @@ function MismatchAlertsCard() {
     mutationFn: async (change: { step: ProcessStep; on: boolean } | { step: ProcessStep; minutes: number }) => {
       const patch =
         "on" in change ? TIME_PATCH[change.step].on(change.on) : TIME_PATCH[change.step].minutes(change.minutes);
-      const { error } = await supabase.from("mill_settings").upsert(patch, { onConflict: "id" });
-      if (error) throw error;
+      await saveMillSettings(patch);
     },
     onSuccess: async () => {
       await Promise.all([
@@ -260,10 +266,7 @@ function MismatchAlertsCard() {
   });
   const saveRouteAlert = useMutation({
     mutationFn: async (on: boolean) => {
-      const { error } = await supabase
-        .from("mill_settings")
-        .upsert({ id: 1, alert_route_departure: on }, { onConflict: "id" });
-      if (error) throw error;
+      await saveMillSettings({ id: 1, alert_route_departure: on });
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["mill-settings-mismatch-alerts"] });
@@ -274,10 +277,7 @@ function MismatchAlertsCard() {
 
   const saveFirstDry = useMutation({
     mutationFn: async (on: boolean) => {
-      const { error } = await supabase
-        .from("mill_settings")
-        .upsert({ id: 1, first_dry_matters: on }, { onConflict: "id" });
-      if (error) throw error;
+      await saveMillSettings({ id: 1, first_dry_matters: on });
     },
     onSuccess: async () => {
       await Promise.all([
