@@ -61,6 +61,8 @@ import { useBadgePresets } from "@/lib/use-badge-presets";
 import { addDraftOwners, addDraftTrucks, buildTruckDirectory } from "@/lib/truck-suggestions";
 import {
   hasIntakeDraftContent,
+  issueNumberForInsert,
+  issueToUnloadLabel,
   NEW_INTAKE_DRAFT_KEY,
   mergeIntakeBoxesForSave,
   newIntakeBoxesFromDrafts,
@@ -445,6 +447,25 @@ function Intake() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedDrafts, savedDraftsLoaded]);
 
+  // Every box gets its own Issue to Unload number from the database, so a number is never repeated.
+  const reservingIssueNumbers = useRef(new Set<string>());
+  useEffect(() => {
+    if (!savedDraftsLoaded) return;
+    for (const box of issueBoxes) {
+      if (box.issue_number || reservingIssueNumbers.current.has(box.id)) continue;
+      reservingIssueNumbers.current.add(box.id);
+      void typedSupabase.rpc("next_issue_to_unload_number").then(({ data, error }) => {
+        reservingIssueNumbers.current.delete(box.id);
+        if (error || !data) return;
+        setIssueBoxes((boxes) =>
+          boxes.map((item) =>
+            item.id === box.id && !item.issue_number ? { ...item, issue_number: Number(data) } : item,
+          ),
+        );
+      });
+    }
+  }, [issueBoxes, savedDraftsLoaded]);
+
   const { data: agencies } = useQuery({
     queryKey: ["govt-agencies"],
     queryFn: async () =>
@@ -591,7 +612,7 @@ function Intake() {
       const res = await supabase
         .from("paddy_intakes")
         .select(
-          "id, intake_date, truck_number, gross_weight_qtl, moisture_pct, remarks, lot_number, purchase_rate_qtl, batch_id, batti_id, paddy_silo_id, unload_started_at, unload_completed_at, paddy_batches(batch_number, owner_name, owner_type, variety, process, storage_choice, status, govt_agency_id, location, deduction_pct, paddy_issued_for_production(process))",
+          "id, issue_number, intake_date, truck_number, gross_weight_qtl, moisture_pct, remarks, lot_number, purchase_rate_qtl, batch_id, batti_id, paddy_silo_id, unload_started_at, unload_completed_at, paddy_batches(batch_number, owner_name, owner_type, variety, process, storage_choice, status, govt_agency_id, location, deduction_pct, paddy_issued_for_production(process))",
         )
         .gt("gross_weight_qtl", 0)
         .is("unload_completed_at", null)
@@ -917,7 +938,7 @@ function Intake() {
     if (be) throw be;
     const grossKg = Number(entry.gross || 0);
     const grossTon = kgInputToStoredTon(grossKg);
-    const { error: ie } = await supabase.from("paddy_intakes").insert({
+    const intakeRow = {
       batch_id: batch.id,
       intake_date: entry.intake_date,
       truck_number: entry.truck_number || null,
@@ -931,7 +952,15 @@ function Intake() {
       purchase_rate_qtl: entry.purchase_rate_qtl ? +entry.purchase_rate_qtl : null,
       moisture_pct: entry.moisture ? +entry.moisture : null,
       remarks: entry.remarks || null,
-    });
+    };
+    // The number shown on the box is kept; without one the database gives the next number.
+    const issueNumber = issueNumberForInsert(entry.issue_number);
+    let { error: ie } = await supabase
+      .from("paddy_intakes")
+      .insert(issueNumber ? { ...intakeRow, issue_number: issueNumber } : intakeRow);
+    if (ie && issueNumber && ie.code === "23505") {
+      ({ error: ie } = await supabase.from("paddy_intakes").insert(intakeRow));
+    }
     if (ie) throw ie;
     return batch;
   };
@@ -1490,7 +1519,7 @@ function Intake() {
                     <div className="mb-4 flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-base font-semibold">
-                          {t("Issue to Unload")}{' '}{index === 0 ? "1" : index + 1}
+                          {issueToUnloadLabel(t("Issue to Unload"), box.issue_number)}
                         </div>
                         {box.draft_saved_at && (
                           <div className="text-xs text-muted-foreground">
@@ -1959,6 +1988,11 @@ function Intake() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                          {item.issue_number ? (
+                            <span data-testid="pending-issue-number" className="font-semibold">
+                              {issueToUnloadLabel(t("Issue to Unload"), item.issue_number)}
+                            </span>
+                          ) : null}
                           <span>{fmtDate(item.intake_date)}</span>
                           <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                             {t("Variety:")}{' '}{item.paddy_batches?.variety || "—"}
@@ -2029,6 +2063,7 @@ function Intake() {
                         <div className="mb-3 flex items-center justify-between gap-2">
                           <div className="min-w-0 text-sm font-semibold">
                             {t("Complete Unload for")}{' '}{item.paddy_batches?.batch_number}
+                            {item.issue_number ? ` · ${issueToUnloadLabel(t("Issue to Unload"), item.issue_number)}` : ""}
                           </div>
                           <Button
                             type="button"

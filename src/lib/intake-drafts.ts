@@ -156,3 +156,15 @@ export function stampDraftBoxes<T extends { id: string } & Record<string, unknow
     };
   });
 }
+
+/** "Issue to Unload 7": the box's own running number, or just the title while it is being fetched. */
+export function issueToUnloadLabel(title: string, issueNumber: unknown): string {
+  const n = issueNumberForInsert(issueNumber);
+  return n ? `${title} ${n}` : title;
+}
+
+/** The reserved Issue to Unload number to save with the truck, or null to let the database pick. */
+export function issueNumberForInsert(issueNumber: unknown): number | null {
+  const n = Number(issueNumber);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}

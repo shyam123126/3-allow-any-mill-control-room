@@ -9,6 +9,7 @@ import {
   stampDraftBoxes,
   syncIntakeBoxes,
 } from "@/lib/intake-drafts";
+import { issueNumberForInsert, issueToUnloadLabel } from "@/lib/intake-drafts";
 import { addDraftOwners, addDraftTrucks, buildTruckDirectory } from "@/lib/truck-suggestions";
 
 describe("truck suggestions", () => {
@@ -139,5 +140,18 @@ describe("who first saved a draft", () => {
     expect(first[0]).toMatchObject({ draft_saved_by: "Ravi", draft_saved_at: "2026-12-21T10:00:00Z" });
     const again = stampDraftBoxes([{ id: "b1", truck_number: "TS2" }], first, "Suresh", "2026-12-21T11:00:00Z");
     expect(again[0]).toMatchObject({ truck_number: "TS2", draft_saved_by: "Ravi", draft_saved_at: "2026-12-21T10:00:00Z" });
+  });
+});
+
+describe("Issue to Unload number", () => {
+  it("shows the box's own number, not its position on the screen", () => {
+    expect(issueToUnloadLabel("Issue to Unload", 7)).toBe("Issue to Unload 7");
+    expect(issueToUnloadLabel("Issue to Unload", undefined)).toBe("Issue to Unload");
+  });
+
+  it("saves the reserved number and lets the database pick when there is none", () => {
+    expect(issueNumberForInsert(7)).toBe(7);
+    expect(issueNumberForInsert("")).toBeNull();
+    expect(issueNumberForInsert(0)).toBeNull();
   });
 });

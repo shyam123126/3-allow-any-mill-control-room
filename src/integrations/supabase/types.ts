@@ -2806,6 +2806,7 @@ export type Database = {
           gross_weight_qtl: number
           id: string
           intake_date: string
+          issue_number: number
           lot_number: string | null
           moisture_pct: number | null
           net_quantity_qtl: number
@@ -2834,6 +2835,7 @@ export type Database = {
           gross_weight_qtl: number
           id?: string
           intake_date?: string
+          issue_number?: number
           lot_number?: string | null
           moisture_pct?: number | null
           net_quantity_qtl: number
@@ -2861,6 +2863,7 @@ export type Database = {
           gross_weight_qtl?: number
           id?: string
           intake_date?: string
+          issue_number?: number
           lot_number?: string | null
           moisture_pct?: number | null
           net_quantity_qtl?: number
@@ -5173,6 +5176,10 @@ export type Database = {
       next_batch_number: { Args: Record<PropertyKey, never>; Returns: string }
       next_dryer_run_number: {
         Args: { p_dried_plant_batch_id: string; p_dryer_id: string }
+        Returns: number
+      }
+      next_issue_to_unload_number: {
+        Args: Record<PropertyKey, never>
         Returns: number
       }
       owner_exists: { Args: Record<PropertyKey, never>; Returns: boolean }
