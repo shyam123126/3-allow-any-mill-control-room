@@ -85,4 +85,4 @@ Every active batch (Issue to Production, Plant issue and unload for dryers, cook
 - [ ] A paddy silo that already holds another lot: a deduction on a new load comes off the oldest lot in that silo.
 - [ ] A move from Silos into or out of a dryer, cooker or boiler takes its deductions and additions on the active batch in Plant, not in the Silos window.
 - [ ] Sales loads do not take deductions and additions — waits on the owner saying whether they should.
-- [ ] Units (kg in intake weight boxes, qtl for payable and payments, ton from Issue to Production onward) and the Addition / Deduction selector are built and pass the tests, but were not opened in the app: a signed-in check is still needed.
+- [x] Units (kg in intake weight boxes, qtl for payable and payments, ton from Issue to Production onward): every screen opened signed in with no errors; Pending Unload deduction boxes tried on a sample truck. The Addition / Deduction selector on a live transfer is still unchecked (no stock).

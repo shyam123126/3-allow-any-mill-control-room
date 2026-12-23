@@ -278,7 +278,7 @@ function BatchAmountRow({ batch }: { batch: any }) {
             </div>
             <div className="rounded-md bg-slate-50 px-3 py-2">
               <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{t('Deduction')}</div>
-              <div className="font-medium">{batch.paddy_intakes?.[0]?.deduction_qtl ? qtl(tonToQtl(batch.paddy_intakes[0].deduction_qtl)) : t("Pending")}</div>
+              <div className="font-medium">{Number(batch.net_quantity_qtl ?? 0) > 0 || batch.paddy_intakes?.[0]?.deduction_qtl ? qtl(tonToQtl(batch.paddy_intakes?.[0]?.deduction_qtl ?? 0)) : t("Pending")}</div>
             </div>
             <div className="rounded-md bg-slate-50 px-3 py-2">
               <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{t('Net')}</div>

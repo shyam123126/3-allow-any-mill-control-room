@@ -111,6 +111,15 @@ function Page() {
     return Number(intake?.deduction_qtl ?? 0);
   };
 
+  // Before unloading only the % planned at intake is known; once the truck is
+  // weighed, show what was actually deducted and its share of the net weight.
+  const batchDeductionLabel = (b: any) => {
+    const deduction = getBatchDeduction(b);
+    const net = Number(b.net_quantity_qtl ?? 0);
+    if (net > 0) return `${ton(deduction)} (${((deduction / net) * 100).toFixed(2)}%)`;
+    return b.deduction_pct != null ? `— (${Number(b.deduction_pct).toFixed(2)}%)` : "—";
+  };
+
   const getSelectedLotBatches = () => {
     const allBatches = data ?? [];
     if (!selectedLot) return [];
@@ -745,11 +754,7 @@ function Page() {
                       {t("Deduction")}
                     </div>
                     <div className="mt-1 font-semibold text-foreground font-mono tabular-nums">
-                      {(() => {
-                        const deduction = getBatchDeduction(b);
-                        return deduction > 0 ? ton(deduction) : "—";
-                      })()}
-                      {b.deduction_pct != null ? ` (${Number(b.deduction_pct).toFixed(2)}%)` : ""}
+                      {batchDeductionLabel(b)}
                     </div>
                   </div>
                   <div className="rounded-2xl border border-border bg-muted/10 p-3">
@@ -903,11 +908,7 @@ function Page() {
                     {ton(b.net_quantity_qtl)}
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
-                    {(() => {
-                      const deduction = getBatchDeduction(b);
-                      return deduction > 0 ? ton(deduction) : "—";
-                    })()}
-                    {b.deduction_pct != null ? ` (${Number(b.deduction_pct).toFixed(2)}%)` : ""}
+                    {batchDeductionLabel(b)}
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
                     {(() => {

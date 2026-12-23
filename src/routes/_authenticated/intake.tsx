@@ -771,6 +771,12 @@ function Intake() {
   const deductionKg = Number(completeForm.deduction || 0);
   const pendingPhysicalKg = pendingComplete ? Math.max(0, grossKgInDb - tareKg) : 0;
   const pendingPayableKg = Math.max(0, pendingPhysicalKg - deductionKg);
+  // A deduction % with no quantity beside it (the net weight was zero for a
+  // moment, or an older draft) gets its quantity worked out again.
+  useEffect(() => {
+    if (!pendingComplete) return;
+    setCompleteForm((form) => fillDeductionFromPct(form, pendingPhysicalKg));
+  }, [pendingComplete, pendingPhysicalKg, completeForm.deduction, completeForm.deduction_pct]);
   const pendingPhysical = kgInputToStoredTon(pendingPhysicalKg);
   const pendingPayable = kgInputToStoredTon(pendingPayableKg);
   const unloadStarted = Boolean(pendingComplete?.unload_started_at);
