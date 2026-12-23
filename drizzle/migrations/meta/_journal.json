@@ -8,6 +8,13 @@
       "when": 1797968131384,
       "tag": "0000_mill_batches",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798001968261,
+      "tag": "0001_transfer_adjustments",
+      "breakpoints": true
     }
   ]
 }

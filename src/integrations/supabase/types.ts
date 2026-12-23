@@ -109,6 +109,31 @@ export type Database = {
           },
         ]
       }
+      adjustment_reasons: {
+        Row: {
+          direction: string
+          reasons: string[]
+          source_type: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          direction: string
+          reasons?: string[]
+          source_type: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          direction?: string
+          reasons?: string[]
+          source_type?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       analysis_records: {
         Row: {
           analysis_group_key: string | null
@@ -4514,6 +4539,76 @@ export type Database = {
         }
         Relationships: []
       }
+      transfer_adjustments: {
+        Row: {
+          applied_at: string | null
+          base_quantity: number | null
+          cooked_plant_batch_id: string | null
+          cooker_operation_id: string | null
+          created_at: string
+          created_by: string | null
+          destination_place_id: string
+          direction: string
+          dried_plant_batch_id: string | null
+          id: string
+          mill_transfer_id: string | null
+          paddy_issued_for_production_id: string | null
+          plant_batch_id: string | null
+          quantity: number
+          reason: string
+          received_quantity: number | null
+          source_place_id: string | null
+          status: string
+          workflow_id: string
+          workflow_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string | null
+          base_quantity?: number | null
+          cooked_plant_batch_id?: string | null
+          cooker_operation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          destination_place_id: string
+          direction: string
+          dried_plant_batch_id?: string | null
+          id?: string
+          mill_transfer_id?: string | null
+          paddy_issued_for_production_id?: string | null
+          plant_batch_id?: string | null
+          quantity: number
+          reason: string
+          received_quantity?: number | null
+          source_place_id?: string | null
+          status?: string
+          workflow_id: string
+          workflow_type: string
+        }
+        Update: {
+          applied_at?: string | null
+          base_quantity?: number | null
+          cooked_plant_batch_id?: string | null
+          cooker_operation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          destination_place_id?: string
+          direction?: string
+          dried_plant_batch_id?: string | null
+          id?: string
+          mill_transfer_id?: string | null
+          paddy_issued_for_production_id?: string | null
+          plant_batch_id?: string | null
+          quantity?: number
+          reason?: string
+          received_quantity?: number | null
+          source_place_id?: string | null
+          status?: string
+          workflow_id?: string
+          workflow_type?: string
+        }
+        Relationships: []
+      }
       transfer_destination_rules: {
         Row: {
           destination_types: string[]
@@ -5067,6 +5162,7 @@ export type Database = {
       }
       move_stock_between_storage: {
         Args: {
+          p_adjustments?: Json
           p_destination_id: string
           p_lots: Json
           p_remarks?: string
@@ -5244,6 +5340,10 @@ export type Database = {
         Args: { p_batch_ids: string[] }
         Returns: string[]
       }
+      save_transfer_adjustments: {
+        Args: { p_rows: Json; p_workflow: string; p_workflow_id: string }
+        Returns: number
+      }
       start_cooking:
         | { Args: { p_cooker_operation_id: string }; Returns: boolean }
         | {
@@ -5338,6 +5438,16 @@ export type Database = {
       take_from_godown_lots: {
         Args: { p_godown_id: string; p_quantity: number }
         Returns: undefined
+      }
+      take_transfer_adjustments: {
+        Args: {
+          p_destination: string
+          p_links?: Json
+          p_quantity: number
+          p_workflow: string
+          p_workflow_id: string
+        }
+        Returns: number
       }
       unload_from_dried_batch: {
         Args: { p_dried_batch_id: string; p_unload_quantity: number }
