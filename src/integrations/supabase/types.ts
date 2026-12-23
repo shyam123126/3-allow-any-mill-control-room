@@ -5183,6 +5183,10 @@ export type Database = {
         Returns: number
       }
       owner_exists: { Args: Record<PropertyKey, never>; Returns: boolean }
+      peek_issue_to_unload_number: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       receive_into_machine: {
         Args: {
           p_event_at?: string

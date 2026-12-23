@@ -9,7 +9,7 @@ import {
   stampDraftBoxes,
   syncIntakeBoxes,
 } from "@/lib/intake-drafts";
-import { issueNumberForInsert, issueToUnloadLabel } from "@/lib/intake-drafts";
+import { assignIssueNumbers, issueNumberForInsert, issueToUnloadLabel } from "@/lib/intake-drafts";
 import { addDraftOwners, addDraftTrucks, buildTruckDirectory } from "@/lib/truck-suggestions";
 
 describe("truck suggestions", () => {
@@ -153,5 +153,21 @@ describe("Issue to Unload number", () => {
     expect(issueNumberForInsert(7)).toBe(7);
     expect(issueNumberForInsert("")).toBeNull();
     expect(issueNumberForInsert(0)).toBeNull();
+  });
+
+  it("numbers new boxes straight after the last issued truck, with no gaps", () => {
+    expect(assignIssueNumbers([{ id: "a" }, { id: "b" }], 4)).toEqual([
+      { id: "a", issue_no: 4 },
+      { id: "b", issue_no: 5 },
+    ]);
+  });
+
+  it("keeps a box's number and fills the free ones around it", () => {
+    const boxes = [{ id: "a", issue_no: 4 }, { id: "b" }, { id: "c", issue_no: 5 }];
+    expect(assignIssueNumbers(boxes, 4)).toEqual([
+      { id: "a", issue_no: 4 },
+      { id: "b", issue_no: 6 },
+      { id: "c", issue_no: 5 },
+    ]);
   });
 });

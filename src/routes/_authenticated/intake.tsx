@@ -61,6 +61,7 @@ import { useBadgePresets } from "@/lib/use-badge-presets";
 import { addDraftOwners, addDraftTrucks, buildTruckDirectory } from "@/lib/truck-suggestions";
 import {
   hasIntakeDraftContent,
+  assignIssueNumbers,
   issueNumberForInsert,
   issueToUnloadLabel,
   NEW_INTAKE_DRAFT_KEY,
@@ -447,24 +448,19 @@ function Intake() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedDrafts, savedDraftsLoaded]);
 
-  // Every box gets its own Issue to Unload number from the database, so a number is never repeated.
-  const reservingIssueNumbers = useRef(new Set<string>());
+  // Each box shows the number its truck will get; the number is used up only when the truck is issued.
+  const { data: nextIssueNumber } = useQuery({
+    queryKey: ["issue-to-unload-next"],
+    queryFn: async () => {
+      const { data, error } = await typedSupabase.rpc("peek_issue_to_unload_number");
+      if (error) throw error;
+      return Number(data);
+    },
+  });
   useEffect(() => {
-    if (!savedDraftsLoaded) return;
-    for (const box of issueBoxes) {
-      if (box.issue_number || reservingIssueNumbers.current.has(box.id)) continue;
-      reservingIssueNumbers.current.add(box.id);
-      void typedSupabase.rpc("next_issue_to_unload_number").then(({ data, error }) => {
-        reservingIssueNumbers.current.delete(box.id);
-        if (error || !data) return;
-        setIssueBoxes((boxes) =>
-          boxes.map((item) =>
-            item.id === box.id && !item.issue_number ? { ...item, issue_number: Number(data) } : item,
-          ),
-        );
-      });
-    }
-  }, [issueBoxes, savedDraftsLoaded]);
+    if (!savedDraftsLoaded || !nextIssueNumber) return;
+    setIssueBoxes((boxes) => assignIssueNumbers(boxes, nextIssueNumber));
+  }, [issueBoxes, savedDraftsLoaded, nextIssueNumber]);
 
   const { data: agencies } = useQuery({
     queryKey: ["govt-agencies"],
@@ -954,7 +950,7 @@ function Intake() {
       remarks: entry.remarks || null,
     };
     // The number shown on the box is kept; without one the database gives the next number.
-    const issueNumber = issueNumberForInsert(entry.issue_number);
+    const issueNumber = issueNumberForInsert(entry.issue_no);
     let { error: ie } = await supabase
       .from("paddy_intakes")
       .insert(issueNumber ? { ...intakeRow, issue_number: issueNumber } : intakeRow);
@@ -1519,7 +1515,7 @@ function Intake() {
                     <div className="mb-4 flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-base font-semibold">
-                          {issueToUnloadLabel(t("Issue to Unload"), box.issue_number)}
+                          {issueToUnloadLabel(t("Issue to Unload"), box.issue_no)}
                         </div>
                         {box.draft_saved_at && (
                           <div className="text-xs text-muted-foreground">
