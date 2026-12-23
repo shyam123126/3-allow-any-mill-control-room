@@ -78,6 +78,8 @@ import { useRouteNotices } from "@/lib/use-route-notices";
 import { dryerSourceAllocations, newDryingSessionId, planDryerUnload } from "@/lib/dryer-issue";
 import { allowedDestinations, DESTINATION_TYPES } from "@/lib/transfer-rules";
 import { useTransferRules } from "@/lib/use-transfer-rules";
+import { TransferAdjustmentsEditor } from "@/components/transfer-adjustments";
+import { adjustmentPayload, adjustmentsError, type AdjustmentEntry } from "@/lib/transfer-adjustments";
 import {
   isGodownKind,
   isStorageKind,
@@ -646,6 +648,7 @@ function Page() {
   const [transferDestinationId, setTransferDestinationId] = useState("");
   const [transferQuantity, setTransferQuantity] = useState("");
   const [transferRemarks, setTransferRemarks] = useState("");
+  const [transferAdjustments, setTransferAdjustments] = useState<AdjustmentEntry[]>([]);
 
   const { data: silos } = useQuery({
     queryKey: ["silos-storage-places"],
@@ -676,11 +679,13 @@ function Page() {
       destinationId,
       quantity,
       remarks,
+      adjustments,
     }: {
       sourceId: string;
       destinationId?: string;
       quantity: number;
       remarks?: string;
+      adjustments?: ReturnType<typeof adjustmentPayload>;
     }) => {
       const sourceSilo = (silosWithDerivedQty ?? []).find(
         (silo: StorageSilo) => String(silo.id) === String(sourceId),
@@ -734,6 +739,7 @@ function Page() {
           p_destination_id: destinationId,
           p_lots: storageMoveLots(storageEntries(sourceSilo, records), qtyValue),
           p_remarks: remarks || null,
+          p_adjustments: adjustments && adjustments.length > 0 ? adjustments : null,
         });
         if (error) throw error;
         return t("Moved. The batch now shows in the destination.");
@@ -912,6 +918,7 @@ function Page() {
       setTransferDestinationId("");
       setTransferQuantity("");
       setTransferRemarks("");
+      setTransferAdjustments([]);
       setTransferSourceId(null);
     },
     onError: (error: any) => {
@@ -1559,6 +1566,11 @@ function Page() {
       : [],
     transferNextStep ?? "dry",
   );
+  // A move between two storage places is saved at once, so its deductions and additions are
+  // entered here; a move into or out of a machine takes them on its active batch in Plant.
+  const transferTakesAdjustments =
+    Boolean(transferSourceSilo && transferDestinationSilo) &&
+    movePath(transferSourceSilo!.type, transferDestinationSilo!.type) === "storage";
   const submitTransfer = (muteRoute = false) => {
     if (!transferSourceId) return;
     const nextQty = Number(transferQuantity || 0);
@@ -1568,6 +1580,13 @@ function Page() {
     }
     if (transferNeedsDestination && !transferDestinationSilo) {
       toast.error(t("Select a compatible destination before transferring"));
+      return;
+    }
+    const adjustmentError = transferTakesAdjustments
+      ? adjustmentsError(nextQty, transferAdjustments, String(transferDestinationSilo?.id ?? ""))
+      : null;
+    if (adjustmentError) {
+      toast.error(t(adjustmentError));
       return;
     }
     void mismatchGuard.run(
@@ -1590,6 +1609,11 @@ function Page() {
           destinationId: transferDestinationSilo ? String(transferDestinationSilo.id) : "",
           quantity: nextQty,
           remarks: transferRemarks,
+          adjustments: transferTakesAdjustments
+            ? adjustmentPayload(
+                transferAdjustments.filter((entry) => entry.destinationId === String(transferDestinationSilo?.id ?? "")),
+              )
+            : [],
         });
         if (muteRoute) transferRouteWarning.mute();
       },
@@ -1601,6 +1625,7 @@ function Page() {
     setTransferDestinationId("");
     setTransferQuantity("");
     setTransferRemarks("");
+    setTransferAdjustments([]);
     setTransferDialogOpen(true);
   };
 
@@ -3322,6 +3347,25 @@ function Page() {
                 onChange={(event) => setTransferQuantity(event.target.value)}
               />
             </div>
+
+            {transferTakesAdjustments && Number(transferQuantity || 0) > 0 ? (
+              <TransferAdjustmentsEditor
+                sourceTypes={[transferSourceSilo!.type]}
+                destinations={[
+                  {
+                    id: String(transferDestinationSilo!.id),
+                    name: transferDestinationSilo!.name,
+                    quantity: Number(transferQuantity || 0),
+                  },
+                ]}
+                entries={transferAdjustments}
+                onChange={setTransferAdjustments}
+              />
+            ) : transferDestinationSilo ? (
+              <p className="text-sm text-muted-foreground">
+                {t("Deductions and additions for this move are entered on its active batch in Plant.")}
+              </p>
+            ) : null}
 
             <div className="space-y-2">
               <Label>{t("Remarks")}</Label>

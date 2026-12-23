@@ -77,3 +77,12 @@ One issue from a Mill paddy silo is one Mill Batch; its rice is stored from Mill
 
 - [ ] Polishing still picks up rice only from the Production Output screen — rice stored as an MB is not offered for polishing yet. Waits on the owner saying whether polishing should take MBs.
 - [ ] Production Output no longer receives new batches from the Silos "To the mill" transfer (it now makes an MB). Bran, broken rice and husk quantities are not recorded for an MB — waits on the owner saying whether they should be.
+
+## Deductions and additions on transfers (23 Dec 2026)
+
+Every active batch (Issue to Production, Plant issue and unload for dryers, cookers and boilers, Mill → Going to mill) and the Silos transfer window take deductions and additions per destination, as % or qtl, with reasons edited in Settings → Deduction and addition reasons. The destination receives what was sent minus deductions plus additions, and the entries show in batch history and the Mill Batch report. Checked with a trial run in the database (undone afterwards) and, in the app, the Settings card and the boxes on a sample Mill Batch.
+
+- [ ] Try the boxes on a real active batch in Issue to Production, Plant and Silos — this copy holds no stock, so those screens had nothing to show.
+- [ ] A paddy silo that already holds another lot: a deduction on a new load comes off the oldest lot in that silo.
+- [ ] A move from Silos into or out of a dryer, cooker or boiler takes its deductions and additions on the active batch in Plant, not in the Silos window.
+- [ ] Sales loads do not take deductions and additions — waits on the owner saying whether they should.

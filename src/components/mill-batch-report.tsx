@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { BatchHistory } from "@/components/batch-history";
@@ -66,7 +67,7 @@ function MillBatchReport({ name }: { name: string }) {
       const { data, error } = await supabase
         .from("mill_transfers")
         .select(
-          "id, batch_number, quantity, variety, process, status, issued_at, completed_at, storage_places(name), mill_batch_sources(id, quantity, batch_name, variety, process, process_done, lot_number, plant_batch_id, dried_plant_batch_id, cooked_plant_batch_id, paddy_batches(batch_number, owner_name)), mill_batch_destinations(id, quantity, storage_places(name, type)), mill_analysis_records(id, stage, broken, rice, discolour_grain, moisture, created_at)",
+          "id, batch_number, quantity, variety, process, status, issued_at, completed_at, storage_places(name), mill_batch_sources(id, quantity, batch_name, variety, process, process_done, lot_number, plant_batch_id, dried_plant_batch_id, cooked_plant_batch_id, paddy_batches(batch_number, owner_name)), mill_batch_destinations(storage_place_id, id, quantity, storage_places(name, type)), mill_analysis_records(id, stage, broken, rice, discolour_grain, moisture, created_at)",
         )
         .eq("batch_number", name)
         .maybeSingle();
@@ -129,6 +130,18 @@ function MillBatchReport({ name }: { name: string }) {
           <p className="mt-1 text-muted-foreground">{t("Still going through the mill.")}</p>
         )}
       </div>
+
+      <ActiveTransferAdjustments
+        workflow="mill"
+        workflowId={batch.id}
+        sourceTypes={["mill"]}
+        done
+        destinations={destinations.map((destination) => ({
+          id: String(destination.storage_place_id ?? ""),
+          name: destination.storage_places?.name ?? "—",
+          quantity: Number(destination.quantity),
+        }))}
+      />
 
       {analyses.length > 0 ? (
         <div>

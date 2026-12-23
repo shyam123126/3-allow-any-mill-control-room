@@ -35,6 +35,7 @@ import { BADGE_PRESETS_QUERY_KEY, useBadgePresets } from "@/lib/use-badge-preset
 import { Switch } from "@/components/ui/switch";
 import { TransferRulesCards } from "@/components/transfer-rules-card";
 import { PlacePicksCards } from "@/components/place-picks-card";
+import { AdjustmentReasonsCards } from "@/components/adjustment-reasons-card";
 import {
   PROCESS_LIMIT,
   PROCESS_NAME_MAX,
@@ -83,6 +84,7 @@ function Settings() {
       <MismatchAlertsCard />
       <TransferRulesCards />
       <PlacePicksCards />
+      <AdjustmentReasonsCards />
       <h2 className="mb-1 mt-8 text-lg font-semibold">{t("Quick badges")}</h2>
       <p className="mb-3 text-sm text-muted-foreground">
         {t("Each box can have up to 4 badges, or none.")}

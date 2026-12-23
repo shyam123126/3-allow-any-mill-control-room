@@ -24,6 +24,8 @@ import { MILL_SOURCE, storePlan, type StoreDestination, type StoreRow } from "@/
 import { PLACE_KIND_LABELS, placeEntries, storageEntries, storageMoveLots } from "@/lib/storage-moves";
 import { DESTINATION_TYPES, allowedDestinations } from "@/lib/transfer-rules";
 import { useTransferRules } from "@/lib/use-transfer-rules";
+import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
+import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
 
 export const Route = createFileRoute("/_authenticated/mill")({
@@ -100,7 +102,7 @@ function MillPage() {
         await supabase
           .from("mill_transfers")
           .select(
-            "*,mill_analysis_records(*),mill_batch_sources(id,quantity,batch_name,variety,process,plant_batch_id,dried_plant_batch_id,cooked_plant_batch_id,paddy_batches(batch_number)),mill_batch_destinations(id,quantity,storage_places(name,type))",
+            "*,mill_analysis_records(*),mill_batch_sources(id,quantity,batch_name,variety,process,plant_batch_id,dried_plant_batch_id,cooked_plant_batch_id,paddy_batches(batch_number)),mill_batch_destinations(id,quantity,storage_place_id,storage_places(name,type))",
           )
           .order("issued_at", { ascending: false })
       ).data ?? [],
@@ -246,6 +248,17 @@ function MillPage() {
           </div>
         ) : null}
         {analysis.length ? <div className="mt-3 text-xs text-muted-foreground">{t("Analysis recorded:")}{' '}{analysis.map((item: any) => item.stage).join(", ")}</div> : <div className="mt-3 text-xs text-muted-foreground">{t("No analysis recorded")}</div>}
+        {canComplete ? null : (
+          <div className="mt-3">
+            <ActiveTransferAdjustments
+              workflow="mill"
+              workflowId={transfer.id}
+              sourceTypes={[MILL_SOURCE]}
+              done
+              destinations={stored.map((row) => ({ id: String(row.storage_place_id ?? ""), name: row.storage_places?.name ?? "—", quantity: Number(row.quantity) }))}
+            />
+          </div>
+        )}
         {canComplete ? (
           <StoreRice
             transfer={transfer}
@@ -399,7 +412,28 @@ function StoreRice({
         </div>
       </div>
       {plan.error && picked.length > 0 ? <p className="text-sm text-destructive">{t(plan.error)}</p> : null}
-      <Button onClick={() => onStore(plan.destinations)} disabled={busy || plan.error !== null}>
+      <ActiveTransferAdjustments
+        workflow="mill"
+        workflowId={transfer.id}
+        sourceTypes={[MILL_SOURCE]}
+        destinations={plan.destinations.map((row) => ({
+          id: row.place_id,
+          name: places.find((place) => String(place.id) === row.place_id)?.name ?? "—",
+          quantity: row.quantity,
+        }))}
+      />
+      <Button
+        onClick={async () => {
+          try {
+            await flushTransferAdjustments();
+          } catch (error: any) {
+            toast.error(t(error?.message || "Could not save the deductions and additions"));
+            return;
+          }
+          onStore(plan.destinations);
+        }}
+        disabled={busy || plan.error !== null}
+      >
         {t("STORE RICE")}
       </Button>
     </div>

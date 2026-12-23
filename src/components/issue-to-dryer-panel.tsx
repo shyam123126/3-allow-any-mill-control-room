@@ -28,6 +28,8 @@ import { destinationsForAll, sourcesIntoAny } from "@/lib/transfer-rules";
 import { isGodownKind, isRiceKind, PLACE_KIND_LABELS, STORAGE_KINDS, storageEntries } from "@/lib/storage-moves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
 import { useTransferRules } from "@/lib/use-transfer-rules";
+import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
+import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { useMismatchGuard } from "@/components/grain-mismatch-guard";
 import { qtl, sentenceCaseProcess, ton } from "@/lib/format";
 import { toast } from "sonner";
@@ -631,6 +633,7 @@ export function IssueToDryerPanel() {
     );
   const complete = useMutation({
     mutationFn: async (batch: any) => {
+      await flushTransferAdjustments();
       if (batch.holdingEntry?.status === "pending") {
         const { error: statusError } = await supabase
           .from("dryer_holding_entries")
@@ -876,6 +879,26 @@ export function IssueToDryerPanel() {
               {t("+ ADD ANALYSIS")}
             </Button>
           </div>
+          {batch.holdingEntry ? (
+            <ActiveTransferAdjustments
+              workflow="issue_to_dryer"
+              workflowId={batch.holdingEntry.id}
+              done={transferred}
+              sourceTypes={Array.from(
+                new Set<string>(
+                  sources
+                    .map((event: any) => silos.find((silo: any) => String(silo.id) === String(event.paddy_silo_id))?.type)
+                    .filter(Boolean)
+                    .map(String),
+                ),
+              )}
+              destinations={destinations.map((event: any, index: number) => ({
+                id: String(event.dryer_id),
+                name: destinationRecords[index]?.name ?? t("Dryer"),
+                quantity: Number(event.qty || 0),
+              }))}
+            />
+          ) : null}
           {!transferred && (
             <Button
               className="h-10 w-full bg-green-600 hover:bg-green-700 thumb-bar"

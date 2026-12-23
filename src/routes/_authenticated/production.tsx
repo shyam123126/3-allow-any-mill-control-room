@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
+import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { processKey } from "@/lib/processes";
 import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch-guard";
 import { useProcesses } from "@/lib/use-processes";
@@ -1273,7 +1275,9 @@ function Production() {
                           {s.activity_status === "loading" ? (
                             <Button size="sm" onClick={async () => {
                               try {
-                                await supabase.rpc("complete_silo_loading", { silo_id: s.id, expected_issue_id: s.loading_issue_id });
+                                await flushTransferAdjustments();
+                                const { error: loadingError } = await supabase.rpc("complete_silo_loading", { silo_id: s.id, expected_issue_id: s.loading_issue_id });
+                                if (loadingError) throw loadingError;
                                 toast.success(t("Marked as holding"));
                                 qc.invalidateQueries({ queryKey: ["paddy-silo-loading"], refetchType: "all" });
                                 qc.invalidateQueries({ queryKey: ["storage-paddy-silos"], refetchType: "all" });
@@ -1291,6 +1295,16 @@ function Production() {
                         </div>
                       </div>
                     ))}
+                  </div>
+                  <div className="mt-3">
+                    <ActiveTransferAdjustments
+                      workflow="issue_to_production"
+                      workflowId={group.issueId}
+                      sourceTypes={["batti"]}
+                      destinations={(group.allocations || [])
+                        .filter((s: any) => s.activity_status === "loading")
+                        .map((s: any) => ({ id: String(s.id), name: String(s.name), quantity: Number(s.loading_qty_qtl || 0) }))}
+                    />
                   </div>
                 </Card>
               );

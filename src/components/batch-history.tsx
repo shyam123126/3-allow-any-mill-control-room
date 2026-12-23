@@ -33,6 +33,18 @@ type HistoryStage = {
   started_at: string | null;
   runs: HistoryRun[];
   analyses: HistoryAnalysis[];
+  adjustments?: HistoryAdjustment[];
+};
+
+type HistoryAdjustment = {
+  id: string;
+  direction: "deduct" | "add";
+  reason: string;
+  quantity: number;
+  base_quantity: number | null;
+  received_quantity: number | null;
+  source: string | null;
+  destination: string | null;
 };
 
 const RUN_LABELS: Record<HistoryRun["process_done"], string> = {
@@ -207,6 +219,18 @@ export function BatchHistory({
                   {formatDurationHHMMSS(Number(run.seconds || 0))})
                 </div>
               ))}
+              {(stage.adjustments ?? []).length > 0 && (
+                <div className="mt-1 border-t border-slate-200 pt-1" data-testid="history-adjustments">
+                  {(stage.adjustments ?? []).map((item) => (
+                    <div key={item.id}>
+                      <span className="font-medium">{item.direction === "add" ? "Addition" : "Deduction"}:</span>{" "}
+                      {item.direction === "add" ? "+" : "−"}
+                      {qtl(item.quantity)} · {item.reason}
+                      {item.source || item.destination ? ` · ${item.source ?? "—"} → ${item.destination ?? "—"}` : ""}
+                    </div>
+                  ))}
+                </div>
+              )}
               {stage.analyses.length > 0 && (
                 <div className="mt-1 border-t border-slate-200 pt-1">
                   {stage.analyses.map((record) => (

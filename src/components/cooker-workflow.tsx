@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
+import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { useContext, useEffect, useMemo, useState } from "react";
 import {
   CookerEquipmentContext,
@@ -2188,6 +2190,7 @@ export function CookerWorkflow({
   const completeCleanCookerTransfer = async (holdingEntryId: string) => {
     setIsCompletingIssue(true);
     try {
+      await flushTransferAdjustments();
       const { error } = await supabase.rpc("complete_clean_cooker_transfer", {
         p_holding_entry_id: holdingEntryId,
       });
@@ -2349,6 +2352,7 @@ export function CookerWorkflow({
       const persistedDestinationIds = (persistedUnload?.cooker_unload_destinations ?? [])
         .map((destination: any) => destination.target_silo_id)
         .filter(Boolean);
+      await flushTransferAdjustments();
       const { error } = await supabase.rpc("complete_unload_cooker", {
         p_cooker_operation_id: operationId,
       });
@@ -2612,6 +2616,19 @@ export function CookerWorkflow({
                 + ADD ANALYSIS
               </Button>
             )}
+          </div>
+          <div className="mt-3">
+            <ActiveTransferAdjustments
+              workflow="cooker_unload"
+              workflowId={entry.id}
+              done={transferred}
+              sourceTypes={[equipment]}
+              destinations={unloadDestinations.map((destination: any) => ({
+                id: String(destination.target_silo_id),
+                name: destination.place?.name ?? "—",
+                quantity: Number(destination.quantity || 0),
+              }))}
+            />
           </div>
           {!transferred && (
             <Button
@@ -3279,6 +3296,23 @@ export function CookerWorkflow({
                             ) : (
                               <div className="mt-1 text-muted-foreground">No analysis recorded</div>
                             )}
+                          </div>
+                          <div className="mt-3">
+                            <ActiveTransferAdjustments
+                              workflow="issue_to_cooker"
+                              workflowId={entry.id}
+                              sourceTypes={Array.from(
+                                new Set<string>(
+                                  sources
+                                    .map((source: any) => silos.find((silo: any) => String(silo.id) === String(source.source_silo_id))?.type)
+                                    .filter(Boolean)
+                                    .map(String),
+                                ),
+                              )}
+                              destinations={[
+                                { id: String(entry.cooker_id), name: cooker?.name || w("Cooker"), quantity: Number(entry.quantity || 0) },
+                              ]}
+                            />
                           </div>
                           <Button
                             type="button"

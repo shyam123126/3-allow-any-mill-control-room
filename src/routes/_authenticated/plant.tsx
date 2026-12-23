@@ -4,6 +4,8 @@ import { useProcesses } from "@/lib/use-processes";
 import { allowedDestinations } from "@/lib/transfer-rules";
 import { isGodownKind, PLACE_KIND_LABELS } from "@/lib/storage-moves";
 import { useTransferRules } from "@/lib/use-transfer-rules";
+import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
+import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { useEffect, useMemo, useState, useLayoutEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
@@ -3189,6 +3191,7 @@ function PlantPage() {
   // Mutation: Complete unload workflow (finalizes transfer)
   const completeUnloadBatch = useMutation({
     mutationFn: async ({ activeUnloadBatchId }: any) => {
+      await flushTransferAdjustments();
       const { data, error } = await supabase.rpc("complete_unload_batch", {
         p_active_batch_id: activeUnloadBatchId,
       });
@@ -4031,6 +4034,17 @@ function PlantPage() {
                     <div className="text-muted-foreground">{t("No dryer run history recorded yet.")}</div>
                   )}
                 </div>
+                <ActiveTransferAdjustments
+                  workflow="dryer_unload"
+                  workflowId={activeBatch.id}
+                  done={transferred}
+                  sourceTypes={["dryer"]}
+                  destinations={activeBatch.unloadDestinations.map((dest) => ({
+                    id: String(dest.destId),
+                    name: dest.destName,
+                    quantity: dest.qty,
+                  }))}
+                />
                 {!transferred && (
                   <div className="flex gap-2">
                     <Button

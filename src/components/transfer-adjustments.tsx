@@ -335,33 +335,46 @@ export function ActiveTransferAdjustments({
     setEntries(drafts);
   }, [done, entries, saved]);
 
+  // Saves what is on screen for the destinations still chosen; rejects when it cannot be saved.
+  const saveNow = useRef<() => Promise<void>>(async () => undefined);
+  saveNow.current = async () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (!dirty.current || !id) return;
+    const current = latest.current.filter((entry) => entry.destinationId in sentBy.current);
+    for (const [destinationId, sent] of Object.entries(sentBy.current)) {
+      const error = adjustmentsError(sent, current, destinationId);
+      if (error) throw new Error(error);
+    }
+    dirty.current = false;
+    const { error } = await supabase.rpc("save_transfer_adjustments", {
+      p_workflow: workflow,
+      p_workflow_id: id,
+      p_rows: adjustmentPayload(current),
+    });
+    if (error) {
+      dirty.current = true;
+      throw error;
+    }
+  };
+
   useEffect(() => {
     if (done || !id) return;
-    const flush = async () => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = null;
-      if (!dirty.current) return;
-      for (const [destinationId, sent] of Object.entries(sentBy.current)) {
-        const error = adjustmentsError(sent, latest.current, destinationId);
-        if (error) throw new Error(error);
-      }
-      dirty.current = false;
-      const { error } = await supabase.rpc("save_transfer_adjustments", {
-        p_workflow: workflow,
-        p_workflow_id: id,
-        p_rows: adjustmentPayload(latest.current),
-      });
-      if (error) {
-        dirty.current = true;
-        throw error;
-      }
-    };
-    const unregister = registerAdjustmentSave(flush);
+    const unregister = registerAdjustmentSave(() => saveNow.current());
     return () => {
       unregister();
-      void flush().catch(() => undefined);
+      void saveNow.current().catch(() => undefined);
     };
   }, [done, id, workflow]);
+
+  // Choosing other destinations changes which entries count, so they are saved again.
+  const destinationKey = destinations.map((destination) => destination.id).join(",");
+  const firstKey = useRef(destinationKey);
+  useEffect(() => {
+    if (firstKey.current === destinationKey) return;
+    firstKey.current = destinationKey;
+    if (latest.current.length > 0) dirty.current = true;
+  }, [destinationKey]);
 
   // A finished transfer may have been completed elsewhere: read what was applied.
   useEffect(() => {
@@ -394,25 +407,7 @@ export function ActiveTransferAdjustments({
         dirty.current = true;
         setEntries(next);
         if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => {
-          const pending = Array.from([latest.current]);
-          void pending;
-          void (async () => {
-            try {
-              for (const [destinationId, sent] of Object.entries(sentBy.current))
-                if (adjustmentsError(sent, latest.current, destinationId)) return;
-              dirty.current = false;
-              const { error } = await supabase.rpc("save_transfer_adjustments", {
-                p_workflow: workflow,
-                p_workflow_id: id,
-                p_rows: adjustmentPayload(latest.current),
-              });
-              if (error) dirty.current = true;
-            } catch {
-              dirty.current = true;
-            }
-          })();
-        }, 700);
+        timer.current = setTimeout(() => void saveNow.current().catch(() => undefined), 700);
       }}
     />
   );
