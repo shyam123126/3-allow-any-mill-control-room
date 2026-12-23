@@ -1993,6 +1993,12 @@ function Intake() {
                               {issueToUnloadLabel(t("Issue to Unload"), item.issue_number)}
                             </span>
                           ) : null}
+                          <span
+                            data-testid="pending-vehicle"
+                            className="inline-flex items-center rounded-md bg-primary px-2.5 py-1 text-base font-bold tracking-wide text-primary-foreground"
+                          >
+                            {item.truck_number || t("No vehicle number")}
+                          </span>
                           <span>{fmtDate(item.intake_date)}</span>
                           <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                             {t("Variety:")}{' '}{item.paddy_batches?.variety || "—"}
@@ -2009,7 +2015,6 @@ function Intake() {
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                           <span>{t("Owner Party:")}{' '}{item.paddy_batches?.owner_name || "—"}</span>
-                          <span>{t("Vehicle:")}{' '}{item.truck_number || "—"}</span>
                           {isStoredDirect && (
                             <span>{t("Godown:")}{' '}{item.paddy_batches?.location || "—"}</span>
                           )}
