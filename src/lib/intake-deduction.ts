@@ -1,4 +1,4 @@
-import { KG_PER_QTL, tonToKg } from "./format";
+import { tonToKg } from "./format";
 
 /**
  * Prefill values for the pending-unload form. Weights are stored in tons and
@@ -34,12 +34,12 @@ export function parseRate(value: string | number | null | undefined): number | n
   return Number.isFinite(rate) && rate > 0 ? rate : null;
 }
 
-/** Amount to pay = payable weight (kg) ÷ 100 × rate per quintal; null while the rate is blank. */
+/** Amount to pay = payable quantity (qtl) × rate per quintal; null while the rate is blank. */
 export function unloadAmount(
-  payableKg: number | null | undefined,
+  payableQtl: number | null | undefined,
   ratePerQtl: string | number | null | undefined,
 ): number | null {
   const rate = parseRate(ratePerQtl);
   if (rate == null) return null;
-  return Math.round((Math.max(0, Number(payableKg ?? 0)) / KG_PER_QTL) * rate * 100) / 100;
+  return Math.round(Math.max(0, Number(payableQtl ?? 0)) * rate * 100) / 100;
 }

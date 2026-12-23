@@ -38,7 +38,7 @@ import {
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
 import { getIntlLocale } from "@/lib/language-settings";
-import { kg, ton, tonToKg, fmtDate, fmtDateTime, fmtAmount } from "@/lib/format";
+import { kgToQtl, qtl, ton, tonToKg, tonToQtl, fmtDate, fmtDateTime, fmtAmount } from "@/lib/format";
 import { isStorageLocationHolding } from "@/lib/storage-activity";
 import { GodownPhotoInput } from "@/components/godown-photo-input";
 import { StorageActivityCard } from "@/components/storage-activity-card";
@@ -2005,7 +2005,7 @@ function Intake() {
                       </div>
                     </div>
                     <div className="text-xs text-muted-foreground mt-2">
-                      {t("Gross")}{' '}{kg(tonToKg(item.gross_weight_qtl))} {' '}{t("· Moisture")}{' '}{item.moisture_pct ?? "—"}%
+                      {t("Gross")}{' '}{qtl(tonToQtl(item.gross_weight_qtl))} {' '}{t("· Moisture")}{' '}{item.moisture_pct ?? "—"}%
                     </div>
                     {isOpen && (
                       <div className="rounded-lg border border-border p-4 mt-4 bg-background">
@@ -2431,12 +2431,12 @@ function Intake() {
 
                             <div className="space-y-2 mt-2">
                               <Label>
-                                {t("Payable (for payment) — Net Payable After Deduction (kg)")}</Label>
+                                {t("Payable (for payment) — Net Payable After Deduction (qtl)")}</Label>
                               <div className="h-10 rounded-md border bg-muted px-3 flex items-center font-mono tabular-nums">
-                                {Number(pendingPayableKg).toLocaleString(getIntlLocale(), {
+                                {kgToQtl(pendingPayableKg).toLocaleString(getIntlLocale(), {
                                   maximumFractionDigits: 2,
                                 })}{" "}
-                                {t("kg")}</div>
+                                {t("qtl")}</div>
                               <KgTonPair value={pendingPayableKg} label={t("Equivalent ton")} />
                             </div>
 
@@ -2465,7 +2465,7 @@ function Intake() {
                                 >
                                   {(() => {
                                     const amount = unloadAmount(
-                                      pendingPayableKg,
+                                      kgToQtl(pendingPayableKg),
                                       completeForm.purchase_rate_qtl,
                                     );
                                     return amount == null ? "—" : `₹${fmtAmount(amount, 2)}`;
@@ -2610,7 +2610,7 @@ function Intake() {
 
                   <div className="ml-2 flex min-w-[8.5rem] flex-col items-end justify-center gap-2">
                     <div className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-900">
-                      {kg(tonToKg(r.net_quantity_qtl))}
+                      {qtl(tonToQtl(r.net_quantity_qtl))}
                     </div>
                     <span
                       className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${statusClasses}`}
@@ -2649,7 +2649,7 @@ function Intake() {
                       </div>
                       <div className="flex flex-col items-end gap-2">
                         <div className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-900">
-                          {kg(tonToKg(r.net_quantity_qtl))}
+                          {qtl(tonToQtl(r.net_quantity_qtl))}
                         </div>
                         <span
                           className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${statusClasses}`}

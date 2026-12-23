@@ -72,7 +72,7 @@ export const teOperations: Record<string, string> = {
   "Net Quantity (kg)": "నికర పరిమాణం (కిలోలు)",
   kg: "కిలోలు",
   "Deduction Qty (kg)": "తగ్గింపు పరిమాణం (కిలోలు)",
-  "Payable (for payment) — Net Payable After Deduction (kg)":
+  "Payable (for payment) — Net Payable After Deduction (qtl)":
     "చెల్లించవలసినది — తగ్గింపు తర్వాత నికర చెల్లింపు (క్వింటాల్)",
   "Godown Storage Photo (optional) — upload or take a photo":
     "గోదాం నిల్వ ఫోటో (ఐచ్ఛికం) — ఫోటో అప్‌లోడ్ చేయండి లేదా తీయండి",
@@ -142,7 +142,7 @@ export const teOperations: Record<string, string> = {
   "Select batch": "బ్యాచ్ ఎంచుకోండి",
   Supplier: "సరఫరాదారు",
   "Select supplier": "సరఫరాదారును ఎంచుకోండి",
-  "Purchase Rate (₹/ton)": "కొనుగోలు రేటు (₹/టన్ను)",
+  "Purchase Rate (₹/qtl)": "కొనుగోలు రేటు (₹/క్వింటాల్)",
   Amount: "మొత్తం",
   auto: "స్వయంచాలకం",
   "Payment Mode": "చెల్లింపు విధానం",
@@ -785,6 +785,8 @@ export const teOperations: Record<string, string> = {
   PROCUREMENT: "సేకరణ",
   Rate: "రేటు",
   "/ton": "/టన్ను",
+  "/qtl": "/క్వింటాల్",
+  qtl: "క్వింటాళ్లు",
   Payment: "చెల్లింపు",
   "Not linked to a supplier": "సరఫరాదారుతో అనుసంధానించలేదు",
   "PRODUCTION RUNS": "ప్రొడక్షన్ రన్‌లు",

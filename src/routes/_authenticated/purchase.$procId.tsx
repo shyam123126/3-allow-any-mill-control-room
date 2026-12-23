@@ -4,7 +4,7 @@ import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ton, fmtDate, fmtDateTime, inr } from "@/lib/format";
+import { qtl, tonToQtl, fmtDate, fmtDateTime, inr } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/purchase/$procId")({
   component: PurchaseDetail,
@@ -40,7 +40,7 @@ function PurchaseDetail() {
         <Card className="p-5">
           <h3 className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-3">Purchase</h3>
           <Row k="Supplier" v={(p as any).suppliers?.name} />
-          <Row k="Rate" v={<span className="font-mono">{inr((p as any).purchase_rate)}/ton</span>} />
+          <Row k="Rate" v={<span className="font-mono">{inr(Number((p as any).purchase_rate || 0) / 10)}/qtl</span>} />
           <Row k="Total" v={<span className="font-mono tabular-nums font-semibold">{inr((p as any).total_amount)}</span>} />
           <Row k="Payment Mode" v={<span className="capitalize">{(p as any).payment_mode}</span>} />
           <Row k="Due Date" v={(p as any).due_date ? fmtDate((p as any).due_date) : "—"} />
@@ -51,7 +51,7 @@ function PurchaseDetail() {
           <Row k="Batch" v={(p as any).paddy_batches ? <Link to="/batches/$batchId" params={{ batchId: (p as any).paddy_batches.id }} className="text-primary hover:underline font-mono">{(p as any).paddy_batches.batch_number}</Link> : "—"} />
           <Row k="Owner" v={(p as any).paddy_batches?.owner_name} />
           <Row k="Variety" v={(p as any).paddy_batches?.variety || "—"} />
-          <Row k="Net quantity" v={<span className="font-mono tabular-nums">{ton((p as any).paddy_batches?.net_quantity_qtl)}</span>} />
+          <Row k="Net quantity" v={<span className="font-mono tabular-nums">{qtl(tonToQtl((p as any).paddy_batches?.net_quantity_qtl))}</span>} />
           <Row k="Recorded by" v={<span className="font-mono text-xs">{(p as any).profiles?.email || "—"}</span>} />
           <Row k="Recorded at" v={<span className="text-xs">{fmtDateTime((p as any).created_at)}</span>} />
         </Card>

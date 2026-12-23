@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Minus, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,7 @@ export type AdjustmentWorkflow =
 
 let nextKey = 0;
 const newKey = () => `adjustment-${++nextKey}`;
+const fmt = (value: number) => String(Number(value.toFixed(3)));
 const show = (value: number) => (value > 0 ? String(Number(value.toFixed(3))) : "");
 
 /** A number box that keeps what is being typed and shows the worked-out value otherwise. */
@@ -105,12 +106,21 @@ export function TransferAdjustmentsEditor({
   if (destinations.length === 0) return null;
   return (
     <div className="space-y-3 rounded-md border border-border bg-background p-3 text-sm" data-testid="transfer-adjustments">
-      <div className="font-semibold">{t("Deductions and additions")}</div>
+      <div>
+        <div className="font-semibold">{t("Deductions and additions")}</div>
+        <p className="text-xs text-muted-foreground">
+          {t("For each entry choose Deduction or Addition, pick the reason, then type % or ton — the other fills in. Deductions are taken off and additions put on what arrives, in ton.")}
+        </p>
+      </div>
       {destinations.map((destination) => {
         const mine = entries.filter((entry) => entry.destinationId === destination.id);
         const received = receivedQuantity(destination.quantity, entries, destination.id);
         const error = adjustmentsError(destination.quantity, entries, destination.id);
         const arrivesId = `arrives-${destination.id}`;
+        const total = (direction: AdjustmentDirection) =>
+          mine.filter((entry) => entry.direction === direction).reduce((sum, entry) => sum + entry.quantity, 0);
+        const deducted = total("deduct");
+        const added = total("add");
         return (
           <div key={destination.id} className="space-y-2 rounded-md border border-border p-3" data-testid={`adjust-${destination.id}`}>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2">
@@ -125,14 +135,38 @@ export function TransferAdjustmentsEditor({
                 : [entry.reason, ...reasons[entry.direction]].filter(Boolean);
               const name = entry.direction === "add" ? t("Addition") : t("Deduction");
               return (
-                <div key={entry.key} className="grid grid-cols-[minmax(0,1fr)_4.5rem_5.5rem_auto] items-end gap-2">
-                  <div className="min-w-0 space-y-1">
-                    <Label htmlFor={`${entry.key}-reason`} className="text-xs">
-                      {entry.direction === "add" ? "+ " : "− "}
-                      {name}
-                    </Label>
+                <div
+                  key={entry.key}
+                  data-testid="adjustment-entry"
+                  className="flex flex-wrap items-end gap-2 rounded-md border border-border bg-muted/40 p-2"
+                >
+                  <div className="w-full space-y-1 sm:w-36">
+                    <Label htmlFor={`${entry.key}-type`} className="text-xs">{t("Type")}</Label>
+                    <Select
+                      value={entry.direction}
+                      disabled={disabled}
+                      onValueChange={(value) => {
+                        const direction: AdjustmentDirection = value === "add" ? "add" : "deduct";
+                        // The reasons differ per type, so a reason of the other type is replaced.
+                        const reason = reasons[direction].includes(entry.reason)
+                          ? entry.reason
+                          : (reasons[direction][0] ?? "Other");
+                        update(entry.key, { direction, reason });
+                      }}
+                    >
+                      <SelectTrigger id={`${entry.key}-type`} className="h-9" aria-label={t("Type")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="deduct">− {t("Deduction")}</SelectItem>
+                        <SelectItem value="add">+ {t("Addition")}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="min-w-40 flex-1 space-y-1">
+                    <Label htmlFor={`${entry.key}-reason`} className="text-xs">{t("Reason")}</Label>
                     <Select value={entry.reason} disabled={disabled} onValueChange={(value) => update(entry.key, { reason: value })}>
-                      <SelectTrigger id={`${entry.key}-reason`} className="h-9">
+                      <SelectTrigger id={`${entry.key}-reason`} className="h-9" aria-label={t("Reason")}>
                         <SelectValue placeholder={t("Reason")} />
                       </SelectTrigger>
                       <SelectContent>
@@ -144,7 +178,7 @@ export function TransferAdjustmentsEditor({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-1">
+                  <div className="w-20 space-y-1">
                     <Label htmlFor={`${entry.key}-percent`} className="text-xs">%</Label>
                     <NumberBox
                       id={`${entry.key}-percent`}
@@ -154,10 +188,10 @@ export function TransferAdjustmentsEditor({
                       onCommit={(percent) => update(entry.key, { quantity: quantityOfSent(percent, destination.quantity) })}
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label htmlFor={`${entry.key}-qtl`} className="text-xs">{t("ton")}</Label>
+                  <div className="w-24 space-y-1">
+                    <Label htmlFor={`${entry.key}-ton`} className="text-xs">{t("ton")}</Label>
                     <NumberBox
-                      id={`${entry.key}-qtl`}
+                      id={`${entry.key}-ton`}
                       label={`${name} ${t("ton")}`}
                       disabled={disabled}
                       value={entry.quantity}
@@ -168,7 +202,7 @@ export function TransferAdjustmentsEditor({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-9"
+                    className="size-9 shrink-0"
                     disabled={disabled}
                     aria-label={t("Remove")}
                     onClick={() => onChange(entries.filter((item) => item.key !== entry.key))}
@@ -179,16 +213,10 @@ export function TransferAdjustmentsEditor({
               );
             })}
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => add(destination.id, "deduct")}>
-                  <Minus aria-hidden className="size-4" />
-                  {t("Deduction")}
-                </Button>
-                <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => add(destination.id, "add")}>
-                  <Plus aria-hidden className="size-4" />
-                  {t("Addition")}
-                </Button>
-              </div>
+              <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => add(destination.id, "deduct")}>
+                <Plus aria-hidden className="size-4" />
+                {t("Add deduction or addition")}
+              </Button>
               <div className="grid grid-cols-[auto_6.5rem] items-center gap-2">
                 <Label htmlFor={arrivesId}>{t("Arrives (ton)")}</Label>
                 <Input
@@ -213,6 +241,13 @@ export function TransferAdjustmentsEditor({
                 />
               </div>
             </div>
+            {mine.length > 0 ? (
+              <p className="text-xs text-muted-foreground" data-testid="adjustment-sum">
+                {t("Sent")} {fmt(destination.quantity)}
+                {deducted > 0 ? ` − ${fmt(deducted)}` : ""}
+                {added > 0 ? ` + ${fmt(added)}` : ""} = {t("arrives")} {fmt(received)} {t("ton")}
+              </p>
+            ) : null}
             {error ? <p className="text-destructive">{t(error)}</p> : null}
           </div>
         );

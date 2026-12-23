@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { kg, ton, tonToKg, fmtDate, fmtDateTime, inr, pct } from "@/lib/format";
+import { qtl, ton, tonToQtl, fmtDate, fmtDateTime, inr, pct } from "@/lib/format";
 import { filterBySearch, sortByKey, SortDirection, paginate } from "@/lib/table-utils";
 import { TableSortHeader } from "@/components/table-sort-header";
 import { Building2, Users, Zap, Package, TrendingUp, DollarSign, FileText, Package2, Banknote, Edit2, History } from "lucide-react";
@@ -405,7 +405,7 @@ export function PartyDetailsPanel() {
       id: `intake-${i.id}`,
       type: "intake",
       date: i.intake_date || i.created_at,
-      summary: t("Intake {truck} · {quantity}", { truck: i.truck_number || t("Truck"), quantity: ton(i.net_quantity_qtl) }),
+      summary: t("Intake {truck} · {quantity}", { truck: i.truck_number || t("Truck"), quantity: qtl(tonToQtl(i.net_quantity_qtl)) }),
       details: i,
     }));
 
@@ -883,10 +883,10 @@ export function PartyDetailsPanel() {
                           <TableCell className="text-xs">{fmtDate(row.intake_date || row.created_at)}</TableCell>
                           <TableCell className="text-xs">{row.paddy_batches?.batch_number || "—"}</TableCell>
                           <TableCell className="text-xs">{row.truck_number || "—"}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{kg(tonToKg(row.gross_weight_qtl))}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{ton(row.tare_weight_qtl)}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{ton(row.deduction_qtl)}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{ton(row.net_quantity_qtl)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(tonToQtl(row.gross_weight_qtl))}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(tonToQtl(row.tare_weight_qtl))}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(tonToQtl(row.deduction_qtl))}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(tonToQtl(row.net_quantity_qtl))}</TableCell>
                           <TableCell className="text-xs">{row.remarks || "—"}</TableCell>
                         </TableRow>
                       ))}
@@ -1054,7 +1054,7 @@ export function PartyDetailsPanel() {
                         <TableRow key={row.id}>
                           <TableCell className="text-xs">{row.batch_number}</TableCell>
                           <TableCell className="text-xs capitalize">{row.owner_type}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{ton(row.net_quantity_qtl)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(tonToQtl(row.net_quantity_qtl))}</TableCell>
                           <TableCell className="text-xs">{row.variety || "—"}</TableCell>
                           <TableCell>
                             <Button
@@ -1104,7 +1104,7 @@ export function PartyDetailsPanel() {
                 </div>
                 <div>
                   <div className="text-sm text-muted-foreground">{t("Net Qty")}</div>
-                  <div className="font-medium">{ton(selectedBatch.net_quantity_qtl)}</div>
+                  <div className="font-medium">{qtl(tonToQtl(selectedBatch.net_quantity_qtl))}</div>
                 </div>
                 <div>
                   <div className="text-sm text-muted-foreground">{t("Variety")}</div>
@@ -1121,7 +1121,7 @@ export function PartyDetailsPanel() {
                     {batchDetails.sales.map((s: any) => (
                       <div key={s.id} className="p-2 border rounded text-sm flex items-center justify-between">
                         <div>
-                          <div className="font-medium">{s.product} · {ton(s.quantity_qtl)} ton</div>
+                          <div className="font-medium">{s.product} · {ton(s.quantity_qtl)}</div>
                           <div className="text-xs text-muted-foreground">{fmtDate(s.sale_date)} · {inr(s.total_amount)}</div>
                         </div>
                         <div className="text-xs text-muted-foreground">{getRecordedBy(s.created_by)}</div>
@@ -1272,7 +1272,7 @@ export function PartyDetailsPanel() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>{t("Quantity (Ton)")}</Label>
+                  <Label>{t("Quantity (ton)")}</Label>
                   <Input
                     type="number"
                     step="0.001"
@@ -1397,12 +1397,12 @@ export function PartyDetailsPanel() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>{t("Net Quantity (Ton)")}</Label>
+                  <Label>{t("Net Quantity (qtl)")}</Label>
                   <Input
                     type="number"
-                    step="0.001"
-                    value={editingRecord.net_quantity_qtl || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, net_quantity_qtl: parseFloat(e.target.value) })}
+                    step="0.01"
+                    value={editingRecord.net_quantity_qtl ? tonToQtl(editingRecord.net_quantity_qtl) : ""}
+                    onChange={(e) => setEditingRecord({ ...editingRecord, net_quantity_qtl: parseFloat(e.target.value) / 10 })}
                   />
                 </div>
                 <div className="space-y-2">

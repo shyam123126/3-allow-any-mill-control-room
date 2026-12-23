@@ -196,6 +196,10 @@ export const teWorkflows: Record<string, string> = {
   "· Source:": "· మూలం:",
   "· Stage:": "· దశ:",
   "ton •": "టన్నులు •",
+  "Add deduction or addition": "తగ్గింపు లేదా చేర్పు జోడించండి",
+  "For each entry choose Deduction or Addition, pick the reason, then type % or ton — the other fills in. Deductions are taken off and additions put on what arrives, in ton.":
+    "ప్రతి నమోదుకు తగ్గింపు లేదా చేర్పు ఎంచుకోండి, కారణం ఎంచుకోండి, తర్వాత % లేదా టన్ను నమోదు చేయండి — మరొకటి దానంతట అదే నిండుతుంది. చేరే పరిమాణం నుండి తగ్గింపులు తీసివేయబడతాయి, చేర్పులు కలపబడతాయి (టన్నుల్లో).",
+  arrives: "చేరుతుంది",
   "ton →": "టన్నులు →",
   at: "వద్ద",
   by: "ద్వారా",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseRate, pendingUnloadPrefill, unloadAmount } from "@/lib/intake-deduction";
-import { kgToTon, tonToKg } from "@/lib/format";
+import { kgToQtl, kgToTon, tonToKg, tonToQtl } from "@/lib/format";
 
 describe("pending unload deduction prefill", () => {
   it("takes 2% of a 10,000 kg net weight as 200 kg", () => {
@@ -23,8 +23,8 @@ describe("pending unload deduction prefill", () => {
 });
 
 describe("unload amount", () => {
-  it("is the payable kg divided by 100 times the rate per quintal", () => {
-    expect(unloadAmount(8820, "2200")).toBe(194040);
+  it("is the payable qtl times the rate per quintal", () => {
+    expect(unloadAmount(kgToQtl(8820), "2200")).toBe(194040);
   });
   it("stays blank while no rate is entered", () => {
     expect(unloadAmount(2500, "")).toBeNull();
@@ -37,5 +37,9 @@ describe("weight units", () => {
   it("keeps 1 ton as 1,000 kg both ways", () => {
     expect(tonToKg(8.82)).toBe(8820);
     expect(kgToTon(8820)).toBe(8.82);
+  });
+  it("keeps 1 ton as 10 qtl and 100 kg as 1 qtl", () => {
+    expect(tonToQtl(8.82)).toBe(88.2);
+    expect(kgToQtl(8820)).toBe(88.2);
   });
 });

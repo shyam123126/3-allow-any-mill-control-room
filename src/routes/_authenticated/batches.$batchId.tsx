@@ -4,7 +4,7 @@ import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { kg, ton, tonToKg, fmtDate, fmtDateTime, fmtAmount, inr, pct } from "@/lib/format";
+import { qtl, ton, tonToQtl, fmtDate, fmtDateTime, fmtAmount, inr, pct } from "@/lib/format";
 import { GodownPhotoThumb } from "@/components/godown-photo-input";
 import {
   Dialog,
@@ -667,12 +667,12 @@ function BatchDetail() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">{t("Gross")}</span>
-                    <span className="font-mono tabular-nums">{kg(tonToKg(i.gross_weight_qtl))}</span>
+                    <span className="font-mono tabular-nums">{qtl(tonToQtl(i.gross_weight_qtl))}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">{t("Net")}</span>
                     <span className="font-mono tabular-nums font-semibold">
-                      {kg(tonToKg(i.net_quantity_qtl))}
+                      {qtl(tonToQtl(i.net_quantity_qtl))}
                     </span>
                   </div>
                 </div>
@@ -708,8 +708,8 @@ function BatchDetail() {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t("Rate")}</span>
                   <span className="font-mono">
-                    ₹{fmtAmount(proc.purchase_rate, 2)}
-                    {t("/ton")}
+                    ₹{fmtAmount(Number(proc.purchase_rate || 0) / 10, 2)}
+                    {t("/qtl")}
                   </span>
                 </div>
                 <div className="flex justify-between">

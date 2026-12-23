@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
-import { ton, fmtDate, fmtAmount, inr } from "@/lib/format";
+import { qtl, tonToQtl, fmtDate, fmtAmount, inr } from "@/lib/format";
 import { DryingPanel } from "@/components/drying-panel";
 import { useRoles, useSession } from "@/lib/auth";
 import { useLanguage } from "@/lib/language";
@@ -52,7 +52,7 @@ function Procurement() {
   const { data: recent } = useQuery({ queryKey: ["recent-procurements"], queryFn: async () => (await supabase.from("procurements").select("*, suppliers(name), paddy_batches(batch_number, net_quantity_qtl)").order("created_at",{ascending:false}).limit(10)).data ?? [] });
 
   const selectedBatch = useMemo(() => batches?.find((b: any) => b.id === form.batch_id), [batches, form.batch_id]);
-  const computed = (selectedBatch?.net_quantity_qtl || 0) * (+form.purchase_rate || 0);
+  const computed = tonToQtl(selectedBatch?.net_quantity_qtl || 0) * (+form.purchase_rate || 0);
   const total = form.amount !== "" ? +form.amount : computed;
 
   const create = useMutation({
@@ -64,7 +64,7 @@ function Procurement() {
       const { error } = await supabase.from("procurements").insert({
         batch_id: form.batch_id,
         supplier_id: form.supplier_id,
-        purchase_rate: rate,
+        purchase_rate: rate * 10, // kept per ton; the box is per qtl
         total_amount: canEditAmount ? total : 0,
         payment_mode: form.payment_mode,
         due_date: form.due_date || null,
@@ -93,7 +93,7 @@ function Procurement() {
                 <SelectTrigger><SelectValue placeholder={t("Select batch")}/></SelectTrigger>
                 <SelectContent>
                   {(batches ?? []).map((b: any) => (
-                    <SelectItem key={b.id} value={b.id}>{b.batch_number} · {b.owner_name} · {ton(b.net_quantity_qtl)}</SelectItem>
+                    <SelectItem key={b.id} value={b.id}>{b.batch_number} · {b.owner_name} · {qtl(tonToQtl(b.net_quantity_qtl))}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -105,7 +105,7 @@ function Procurement() {
                 <SelectContent>{(suppliers ?? []).map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            {canEditAmount && <div className="space-y-2"><Label>{t("Purchase Rate (₹/ton)")}</Label><Input type="number" step="0.01" value={form.purchase_rate} onChange={(e)=>setForm({...form, purchase_rate: e.target.value})} required/></div>}
+            {canEditAmount && <div className="space-y-2"><Label>{t("Purchase Rate (₹/qtl)")}</Label><Input type="number" step="0.01" value={form.purchase_rate} onChange={(e)=>setForm({...form, purchase_rate: e.target.value})} required/></div>}
             {canEditAmount && <div className="space-y-2">
               <Label>{t("Amount")}{' '}{form.amount === "" && <span className="text-xs text-muted-foreground">{t("(auto")}{' '}{inr(computed)})</span>}</Label>
               <Input type="number" step="0.01" value={form.amount} onChange={(e)=>setForm({...form, amount: e.target.value})} placeholder={computed ? fmtAmount(computed, 2) : ""}/>
